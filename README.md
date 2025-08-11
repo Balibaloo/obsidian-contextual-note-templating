@@ -31,7 +31,7 @@ An [Obsidian](https://obsidian.md) plugin for creating notes next to notes.
 
 - <details> <summary>Appendix</summary>
 
-  - [Reference](#Reference)
+  - [Reference](#properties-reference)
   - [Troubleshooting](#Troubleshooting)
   - [Other similar plugins](#similar-plugins)
 
@@ -423,7 +423,7 @@ This means that you can un-hide elements that are hidden in the imported note.
 
 
 
-# Reference
+# Properties reference
 This section is complete list of all the properties that can be used in the different elements.
 [A concise schema file](./intentsSchema.yaml) is also available.
 
