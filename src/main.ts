@@ -33,6 +33,7 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
+					await this.reloadGlobalIntents();
 					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
 					const noteIntentsWithGlobalIntents = namedObjectDeepMerge( this.settings.intents, noteIntents ) as Intent[];
 					const chosenIntent = await choseIntent( noteIntentsWithGlobalIntents );
@@ -49,38 +50,28 @@ export default class PTPlugin extends Plugin {
 		this.addCommand({ id: 'reload-global-intents',
 			name: 'Reload global intents',
 			callback: async () => {
-				const globalIntentsNote = this.app.vault.getAbstractFileByPath(this.settings.globalIntentsNotePath);
-				
-				if (!(globalIntentsNote instanceof TFile)) {
-					new Notice(`Error: Please configure the note containing global intents for the ${this.manifest.name} plugin`);
-					this.settings.pluginConfigured = false;
-					return this.saveSettings();
-				}
-
 				try {
-					// console.log("Loading global intents from", globalIntentsNote);
-					this.settings.intents = await getIntentsFromTFile(this.app, globalIntentsNote);
-					this.settings.intents.forEach(i => {
-						i.sourceNotePath = this.app.vault.getRoot().path
-					})
-					this.settings.intents.forEach((intent) => {
-						this.createCommandForIntent(intent);
-					});
+					const globalIntentsNote = this.app.vault.getAbstractFileByPath(this.settings.globalIntentsNotePath);
+					if (!(globalIntentsNote instanceof TFile)) {
+						new Notice(`Error: Please configure the note containing global intents for the ${this.manifest.name} plugin`);
+						this.settings.pluginConfigured = false;
+						return this.saveSettings();
+					}
+
+					this.reloadGlobalIntents();
+					new Notice(`Success: Loaded ${this.settings.intents.length} intents`);
+
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					new Notice(e, NOTICE_TIMEOUT);
 				}
-
-
-				// console.log("Loaded intents:", this.settings.intents);
-        new Notice(`Success: Loaded ${this.settings.intents.length} intents`);
-				this.settings.pluginConfigured = true;
-				return this.saveSettings();
 			}
 		});		
 
 		this.addCommand({ id: 'run-global-intent',
 			name: 'Create note with global intent',
 			callback: async () => {
+				await this.reloadGlobalIntents();
+
 				const chosenIntent = await choseIntent(this.settings.intents);
 				if ( ! chosenIntent )
 					return;
@@ -107,6 +98,7 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
+					await this.reloadGlobalIntents();
 					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
 					const noteIntentsWithGlobalIntents = namedObjectDeepMerge( this.settings.intents, noteIntents ) as Intent[];
 					const chosenIntent = await choseIntent( noteIntentsWithGlobalIntents );
@@ -130,7 +122,14 @@ export default class PTPlugin extends Plugin {
 			name: `Create global ${intent.name}`,
 			callback: async () => {
 				try {
-					runIntent(this, intent);
+					await this.reloadGlobalIntents();
+					const chosenIntent = this.settings.intents.find(i => i.name === intent.name);
+					if (!chosenIntent) {
+						new Notice(`Error: Can't find the ${intent.name} intent in the global intents note`);
+						return;
+					}
+
+					runIntent(this, chosenIntent);
 
 				} catch (e) {
 					return new Notice(e, NOTICE_TIMEOUT);
@@ -156,12 +155,13 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
+					await this.reloadGlobalIntents();
 					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
 					const noteIntentsWithGlobalIntents = namedObjectDeepMerge(this.settings.intents, noteIntents) as Intent[];
 					const chosenIntent = noteIntentsWithGlobalIntents.find(i => i.name === intent.name);
 
 					if (!chosenIntent) {
-						new Notice(`Error: Failed to get ${intent.name} intent`);
+						new Notice(`Error: Can't find the ${intent.name} intent in the global intents note`);
 						return;
 					}
 
@@ -178,6 +178,25 @@ export default class PTPlugin extends Plugin {
 
 	onunload() {
 
+	}
+
+	async reloadGlobalIntents() {
+		const globalIntentsNote = this.app.vault.getAbstractFileByPath(this.settings.globalIntentsNotePath);
+		if (!(globalIntentsNote instanceof TFile))
+			return;
+
+
+		// console.log("Loading global intents from", globalIntentsNote);
+		this.settings.intents = await getIntentsFromTFile(this.app, globalIntentsNote);
+		this.settings.intents.forEach(i => {
+			i.sourceNotePath = this.app.vault.getRoot().path
+		})
+		this.settings.intents.forEach((intent) => {
+			this.createCommandForIntent(intent);
+		});
+		
+		this.settings.pluginConfigured = true;
+		return this.saveSettings();
 	}
 
 	async loadSettings() {
