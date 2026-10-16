@@ -1,7 +1,7 @@
 import { App } from "obsidian";
 import { TemplateVariable } from ".";
 import { variableProviderVariableGetters } from "./providers";
-import { getReplacedVariablesText } from "src/intents";
+import { getReplacedVariablesText } from "src/recipes";
 
 
 export async function getVariableValues(app: App, variables: TemplateVariable[], selectionValues: { [key: string]: string }, propertyValues: { [key: string]: string }, sourceNotePath: string) {

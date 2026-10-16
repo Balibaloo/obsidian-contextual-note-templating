@@ -1,13 +1,13 @@
-# Schema of intents frontmatter
+# Schema of recipes frontmatter
 ## ! means the property is required
 ## (someValue) shows the default value if no value is specified
 
-intents_imported_from: "'text'|['text']"
-intents_to:
+recipes_imported_from: "'text'|['text']"
+recipes:
   - make_a: "!text"
     hidden: "true|false (false)"
     disabled: "true|false (false)"
-    with_name: "text ({{intent_name}})"
+    with_name: "text ({{recipe_name}})"
     in_folder: "text (./)"
     replaces_selection_with: "text ([[{{with_name}}]])"
     with_templates: 
@@ -15,7 +15,7 @@ intents_to:
         hidden: "true|false (false)"
         disabled: "true|false (false)"
         at_path: "!text"
-        with_name: "text ({{intent_name}})"
+        with_name: "text ({{recipe_name}})"
         in_folder: "text (./)"
         replaces_selection_with: "text ([[{{with_name}}]])"
         with_prompts: ""

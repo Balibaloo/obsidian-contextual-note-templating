@@ -1,72 +1,72 @@
 import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TFile, TFolder } from "obsidian";
 import PTPlugin from "../main";
-import { Intent, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
+import { Recipe as Recipe, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
 import { ReservedVariableName, TemplateVariable, getVariableValues } from "../variables";
-import { getIntentTemplate } from "../templates";
+import { getRecipeTemplate } from "../templates";
 
 type NoteDestination = {
   destinationFolder:string,
   destinationFilename:string,
 }
 
-class IntentSuggestModal extends FuzzySuggestModal<Intent> {
-	constructor(app: App, items: Intent[], callback: (item: Intent) => void) {
+class RecipeSuggestModal extends FuzzySuggestModal<Recipe> {
+	constructor(app: App, items: Recipe[], callback: (item: Recipe) => void) {
 		super(app);
 		this.items = items;
 		this.callback=callback;
 	}
 	
-	items: Intent[];
-	callback: (item: Intent) => void;
+	items: Recipe[];
+	callback: (item: Recipe) => void;
 
-	getItems(): Intent[] {
+	getItems(): Recipe[] {
 		return this.items;
 	}
 
-	getItemText(item: Intent): string {
+	getItemText(item: Recipe): string {
 		return `${item.name}`;
 	}
-	onChooseItem(item: Intent, evt: MouseEvent | KeyboardEvent): void {
+	onChooseItem(item: Recipe, evt: MouseEvent | KeyboardEvent): void {
 		this.callback(item);
 	}
 }
 
-export async function choseIntent(intents:Intent[]):Promise<Intent> {
+export async function choseRecipe(recipes:Recipe[]):Promise<Recipe> {
   return new Promise((resolve,rejects) => {
-    if (intents.length === 0) {
-      new Notice(`Error: No intents found`);
+    if (recipes.length === 0) {
+      new Notice(`Error: No recipes found`);
       return rejects();
     }
 
-    const shownIntents = intents.filter(i => !i.hidden);
-    if (shownIntents.length === 0) {
-      new Notice(`Error: All intents are hidden`);
+    const shownRecipes = recipes.filter(i => !i.hidden);
+    if (shownRecipes.length === 0) {
+      new Notice(`Error: All recipes are hidden`);
       return rejects();
     }
 
-    if (shownIntents.length === 1) {
-      return resolve(shownIntents[0]);
+    if (shownRecipes.length === 1) {
+      return resolve(shownRecipes[0]);
     }
-    new IntentSuggestModal(this.app, shownIntents, resolve).open();
+    new RecipeSuggestModal(this.app, shownRecipes, resolve).open();
   })
 }
 
 
-export async function runIntent(plugin:PTPlugin, intent: Intent) {
-  // console.log("Running intent:", intent);
+export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
+  // console.log("Making recipe:", recipe);
 
-  let variablesToGather = intent.newNoteProperties.variables;
+  let variablesToGather = recipe.newNoteProperties.variables;
 
-  const abstractIntentSource = plugin.app.vault.getAbstractFileByPath( intent.sourceNotePath );
-  if ( ! abstractIntentSource ){
-    new Notice("Error: Intent source doesn't exist anymore. Please reload this intent.");
+  const abstractRecipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
+  if ( ! abstractRecipeSource ){
+    new Notice("Error: Recipe source doesn't exist anymore. Please reload this recipe.");
     return;
   }
 
   // If templates configured
   let templateContents = "";
-  if (intent.templates.length !== 0) {
-    const chosenTemplate = await getIntentTemplate(intent);
+  if (recipe.templates.length !== 0) {
+    const chosenTemplate = await getRecipeTemplate(recipe);
     // console.log("Chosen template:", chosenTemplate);
     if (!chosenTemplate) {
       new Notice("Error: No template selected");
@@ -74,9 +74,9 @@ export async function runIntent(plugin:PTPlugin, intent: Intent) {
     }
 
     // get template
-    const templatePath: string | void = resolvePathRelativeToAbstractFile(chosenTemplate.path, abstractIntentSource);
+    const templatePath: string | void = resolvePathRelativeToAbstractFile(chosenTemplate.path, abstractRecipeSource);
     if (!templatePath) {
-      new Notice(`Error: Invalid path for the ${chosenTemplate.name} template of the ${intent.name} intent`);
+      new Notice(`Error: Invalid path for the ${chosenTemplate.name} template of the ${recipe.name} recipe`);
       return;
     }
 
@@ -88,7 +88,7 @@ export async function runIntent(plugin:PTPlugin, intent: Intent) {
 
     templateContents = await this.app.vault.cachedRead(templateNote);
     variablesToGather = namedObjectDeepMerge(variablesToGather, chosenTemplate.newNoteProperties.variables);
-    intent.newNoteProperties = namedObjectDeepMerge(intent.newNoteProperties, chosenTemplate.newNoteProperties);
+    recipe.newNoteProperties = namedObjectDeepMerge(recipe.newNoteProperties, chosenTemplate.newNoteProperties);
   }
 
   variablesToGather = variablesToGather.filter(v => !v.hidden);
@@ -97,29 +97,25 @@ export async function runIntent(plugin:PTPlugin, intent: Intent) {
   const creatingMultipleNotes = selections.length > 1;
 
   for (let selection of selections){
-    await runIntentWithSelection( plugin, intent, variablesToGather, templateContents, selection, creatingMultipleNotes )
+    await runRecipeWithSelection( plugin, recipe, variablesToGather, templateContents, selection, creatingMultipleNotes )
   }
 
 }
 
-async function runIntentWithSelection(plugin:PTPlugin, intent: Intent, variablesToGather:TemplateVariable[], templateContents:string, selection:EditorSelection|null, creatingMultipleNotes:boolean){
-  const abstractIntentSource = plugin.app.vault.getAbstractFileByPath( intent.sourceNotePath );
-  if ( ! abstractIntentSource ){
-    new Notice("Error: Intent source doesn't exist anymore. Please reload this intent.");
+async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variablesToGather:TemplateVariable[], templateContents:string, selection:EditorSelection|null, creatingMultipleNotes:boolean){
+  const abstractRecipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
+  if ( ! abstractRecipeSource ){
+    new Notice("Error: Recipe source doesn't exist anymore. Please reload this recipe.");
     return;
   }
 
-  let propertyValues: { [key:string] : string } = {
-    [ReservedVariableName.intent_name]:intent.name,
-    [ReservedVariableName.in_folder]: intent.newNoteProperties.output_folder_path?.trim() ?? "./",
-    [ReservedVariableName.with_name]: intent.newNoteProperties.output_filename?.trim() ?? "",
-    [ReservedVariableName.replaces_selection_with]: intent.newNoteProperties.selection_replace_template?.trim() ?? `[[{{${ReservedVariableName.with_name}}}]]`,
-  };
 
-  // Note name fallbacks
-  if ( ! propertyValues[ReservedVariableName.with_name] ){
-    propertyValues[ReservedVariableName.with_name] = intent.name;
-  }
+  let propertyValues: { [key:string] : string } = {
+    [ReservedVariableName.recipe_name]:recipe.name,
+    [ReservedVariableName.in_folder]: recipe.newNoteProperties.output_folder_path?.trim() ?? "./",
+    [ReservedVariableName.with_name]: recipe.newNoteProperties.output_filename?.trim() ?? `{{${ReservedVariableName.recipe_name}}}`,
+    [ReservedVariableName.replaces_selection_with]: recipe.newNoteProperties.selection_replace_template?.trim() ?? `[[{{${ReservedVariableName.with_name}}}]]`,
+  };
 
 
   let selectionValues = {};
@@ -141,7 +137,7 @@ async function runIntentWithSelection(plugin:PTPlugin, intent: Intent, variables
 
   let gatheredValues;
   try {
-    gatheredValues = await getVariableValues(plugin.app, variablesToGather, selectionValues, propertyValues, abstractIntentSource.path);
+    gatheredValues = await getVariableValues(plugin.app, variablesToGather, selectionValues, propertyValues, abstractRecipeSource.path);
   } catch (e) {
     new Notice(e);
     return console.error("Error: Failed to get all prompt values");
@@ -150,9 +146,9 @@ async function runIntentWithSelection(plugin:PTPlugin, intent: Intent, variables
   console.log("Gathered", gatheredValues);
 
   const newNoteFolderRelativePath = gatheredValues[ReservedVariableName.in_folder];
-  const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractIntentSource);
+  const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractRecipeSource);
   if (!newNoteFolder){
-    new Notice(`Error: Failed to determine ${intent.name} output path`);
+    new Notice(`Error: Failed to determine ${recipe.name} output path`);
     return;
   }
 
@@ -165,6 +161,7 @@ async function runIntentWithSelection(plugin:PTPlugin, intent: Intent, variables
   try {
     const newNoteContents = getReplacedVariablesText(templateContents, gatheredValues);
     const newNoteFileName = gatheredValues[ReservedVariableName.with_name];
+    
     newNote = await plugin.app.vault.create(
       `${newNoteFolder}/${newNoteFileName}.md`,
       newNoteContents

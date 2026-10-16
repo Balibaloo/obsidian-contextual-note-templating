@@ -1,5 +1,5 @@
 import { App, FrontMatterCache, Notice, TAbstractFile, TFile } from "obsidian";
-import { Intent, NewNoteProperties, } from ".";
+import { Recipe, NewNoteProperties, } from ".";
 import { 
   Template, 
 } from "../templates";
@@ -11,15 +11,15 @@ import {
 } from "../variables";
 
 // @ts-ignore yaml bundled by esbuild-yaml
-import intentSchema from "../../intentsSchema.yaml";
+import recipeSchema from "../../recipeSchema.yaml";
 
-export async function getIntentsFromTFile( app: App, file:TFile): Promise<Intent[]> {
-  return getIntentsFromFM( app, await getFrontmatter( app, file ), file);
+export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
+  return getRecipesFromFM( app, await getFrontmatter( app, file ), file);
 }
 
-function getIntentsFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Intent[] {
-  const newIntents: Intent[] = (fm?.intents_to || []).map((iFm: any): Intent => {
-    fmValidateIntent( iFm );
+function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Recipe[] {
+  const newRecipes: Recipe[] = (fm?.recipes || []).map((iFm: any): Recipe => {
+    fmValidateRecipe( iFm );
     return {
       name: iFm.make_a,
       hidden: typeof iFm?.hidden === "undefined" ? undefined :
@@ -32,9 +32,9 @@ function getIntentsFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): In
       newNoteProperties: getNewNotePropertiesFromFM(app, iFm),
       sourceNotePath: sourceFile.path,
     }
-  }).filter(( i: Intent ) => ! i.disabled );
+  }).filter(( i: Recipe ) => ! i.disabled );
 
-  return newIntents;
+  return newRecipes;
 }
 
 function getTemplatesFromFM(app: App, fm: FrontMatterCache): Template[] {
@@ -104,7 +104,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
     visited = visited || new Array<string>();
 
     // Resolve note import contents
-    const importPathsFM: string[] | string[][] = [fm.intents_imported_from || []];
+    const importPathsFM: string[] | string[][] = [fm.recipes_imported_from || []];
     const importsPaths: string[] = importPathsFM.flat();
 
     let fmImports = {}
@@ -175,17 +175,17 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
   return clone1;
 };
 
-function fmValidateIntent( fm:FrontMatterCache ){
-  const exampleIntent = intentSchema["intents_to"]?.[0];
-  if (!exampleIntent){
-    throw new Error("Failed to get schema for intent")
+function fmValidateRecipe( fm:FrontMatterCache ){
+  const exampleRecipe = recipeSchema["recipes"]?.[0];
+  if (!exampleRecipe){
+    throw new Error("Failed to get schema for recipe")
   }
 
-  validateFmSchema( fm, exampleIntent, "intent");
+  validateFmSchema( fm, exampleRecipe, "recipe");
 }
 
 function fmValidateTemplate( fm:FrontMatterCache ){
-  const exampleTemplate = intentSchema["intents_to"]?.[0]?.["with_templates"]?.[0];
+  const exampleTemplate = recipeSchema["recipes"]?.[0]?.["with_templates"]?.[0];
   if (!exampleTemplate){
     throw new Error("Failed to get schema for template")
   }
@@ -194,7 +194,7 @@ function fmValidateTemplate( fm:FrontMatterCache ){
 }
 
 function fmValidateVariable( fm:FrontMatterCache ){
-  const exampleVariable = intentSchema["intents_to"]?.[0]?.["with_prompts"]?.[0];
+  const exampleVariable = recipeSchema["recipes"]?.[0]?.["with_prompts"]?.[0];
   if (!exampleVariable){
     throw new Error("Failed to get schema for prompt");
   }

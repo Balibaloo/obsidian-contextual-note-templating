@@ -18,11 +18,11 @@ export const parseNaturalDateVariableFrontmatter = (app: App, fm: any) => {
   }
   
   if (dateVariable.after && !NLDates.parseDate(dateVariable.after).moment.isValid()){
-    throw new Error(`Error: Intent variable ${fm.name}, date after property, ${dateVariable.after} is not a valid natural language date.`);
+    throw new Error(`Error: Recipe variable ${fm.name}, date after property, ${dateVariable.after} is not a valid natural language date.`);
   };
 
   if (dateVariable.before && !NLDates.parseDate(dateVariable.before).moment.isValid()){
-    throw new Error(`Error: Intent variable ${fm.name}, date before property, ${dateVariable.before} is not a valid natural language date.`);
+    throw new Error(`Error: Recipe variable ${fm.name}, date before property, ${dateVariable.before} is not a valid natural language date.`);
   };
 
   return dateVariable;

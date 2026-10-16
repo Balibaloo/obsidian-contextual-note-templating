@@ -1,10 +1,10 @@
 import { TAbstractFile } from "obsidian";
 import { Template } from "../templates";
 import { TemplateVariable } from "../variables";
-import { getIntentsFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
-import { choseIntent, getReplacedVariablesText, runIntent } from "./intents";
+import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
+import { choseRecipe, getReplacedVariablesText, makeRecipe } from "./recipes";
 
-export type Intent = hasNewNoteProperties & {
+export type Recipe = hasNewNoteProperties & {
 	name: string;
 	hidden: boolean;
 	disabled: boolean;
@@ -24,10 +24,10 @@ export type NewNoteProperties = {
 }
 
 export {
-	getIntentsFromTFile,
+	getRecipesFromTFile,
 	resolvePathRelativeToAbstractFile,
 	namedObjectDeepMerge,
-	choseIntent,
-	runIntent,
+	choseRecipe,
+	makeRecipe,
 	getReplacedVariablesText,
 };

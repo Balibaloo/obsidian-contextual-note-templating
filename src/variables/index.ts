@@ -5,7 +5,7 @@ import { normalizePath } from "obsidian";
 import { join } from "path";
 
 export enum ReservedVariableName {
-  intent_name = "intent_name",
+  recipe_name = "recipe_name",
   with_name = "with_name",
   in_folder = "in_folder",
   replaces_selection_with = "replaces_selection_with",

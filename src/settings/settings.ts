@@ -5,10 +5,10 @@ import { FilteredOpenerMissingNotice } from "src/notice";
 
 
 export const DEFAULT_SETTINGS: PTSettings = {
-  globalIntentsNotePath: '',
+  globalRecipesNotePath: '',
   pluginConfigured: false,
-  intents: [],
-  intentNotesFilterSetName: "default",
+  recipes: [],
+  recipeNotesFilterSetName: "",
   selectionDelimiters: ",|",
   showNewNotes: true,
 	showNewNotesStyle: "tab",
@@ -29,15 +29,15 @@ export class PTSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     new Setting(containerEl)
-      .setName('Global intents note path')
-      .setDesc('Path to note containing global intents')
+      .setName('Global recipes note path')
+      .setDesc(fragWithHTML(`Path to the note that is used for <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#global-recipes' style="color:var(--interactive-accent-hover)">global recipes</a>`))
       .addText(text => 
         
         text.setPlaceholder('Path')
-        .setValue(this.plugin.settings.globalIntentsNotePath)
+        .setValue(this.plugin.settings.globalRecipesNotePath)
         .onChange(async (value) => {
           value = normalizePath(value);
-          this.plugin.settings.globalIntentsNotePath = value + (!value.endsWith(".md") ? ".md" : "");
+          this.plugin.settings.globalRecipesNotePath = value + (!value.endsWith(".md") ? ".md" : "");
           await this.plugin.saveSettings();
         })
 
@@ -88,7 +88,7 @@ export class PTSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Selection delimiters")
-      .setDesc(`The set of characters that will be used to split the selection into separate values. Used with the "use_selection" variable property.`)
+      .setDesc(fragWithHTML(`The set of characters that will be used to split the selection into separate values. Used with the <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#use-selected-text-to-populate-prompts' style="color:var(--interactive-accent-hover)">"uses_selection" variable property</a>.`))
       .addText(text => {
         text.setValue(this.plugin.settings.selectionDelimiters)
         text.onChange(async v => {
@@ -135,8 +135,8 @@ export class PTSettingTab extends PluginSettingTab {
       })
     
     new Setting(containerEl)
-      .setName("Open new notes when creating multiple notes")
-      .setDesc(fragWithHTML("You can create multiple notes by selecting text with <a href='https://help.obsidian.md/Editing+and+formatting/Multiple+cursors'>multiple cursors</a>"))
+      .setName("Open new notes when creating multiple notes?")
+      .setDesc(fragWithHTML(`See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#create-multiple-notes-at-a-time' style="color:var(--interactive-accent-hover)">creating multiple notes</a>`))
       .addToggle( tg => {
         tg.setValue( this.plugin.settings.showNewMultiNotes && this.plugin.settings.showNewNotes)
           .setDisabled( ! this.plugin.settings.showNewNotes )

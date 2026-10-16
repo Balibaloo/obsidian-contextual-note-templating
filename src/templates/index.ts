@@ -1,5 +1,5 @@
-import { hasNewNoteProperties } from "../intents";
-import { getIntentTemplate } from "./templates";
+import { hasNewNoteProperties } from "../recipes";
+import { getRecipeTemplate } from "./templates";
 
 export type Template = hasNewNoteProperties & {
   name: string;
@@ -9,5 +9,5 @@ export type Template = hasNewNoteProperties & {
 }
 
 export { 
-  getIntentTemplate 
+  getRecipeTemplate 
 };

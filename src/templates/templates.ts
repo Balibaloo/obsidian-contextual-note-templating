@@ -1,16 +1,16 @@
 import { App, FuzzySuggestModal, Notice } from "obsidian";
 import { Template } from ".";
-import { Intent, namedObjectDeepMerge } from "../intents";
+import { Recipe, namedObjectDeepMerge } from "../recipes";
 
-export async function getIntentTemplate(intent: Intent): Promise<Template | null> {
-  if (intent.templates.length == 0) {
-    new Notice(`Error: ${intent.name} has no templates`);
+export async function getRecipeTemplate(recipe: Recipe): Promise<Template | null> {
+  if (recipe.templates.length == 0) {
+    new Notice(`Error: ${recipe.name} has no templates`);
     return null;
   }
   
-	const shownTemplates = intent.templates.filter(t => !t.hidden);
+	const shownTemplates = recipe.templates.filter(t => !t.hidden);
 	if (shownTemplates.length == 0) {
-		new Notice(`Error: All ${intent.name} templates are hidden`);
+		new Notice(`Error: All ${recipe.name} templates are hidden`);
 		return null;
 	}
 
@@ -23,8 +23,8 @@ export async function getIntentTemplate(intent: Intent): Promise<Template | null
     return null;
   }
 
-  // merge template and intent newNoteProperties
-  selectedTemplate.newNoteProperties =  namedObjectDeepMerge(intent.newNoteProperties, selectedTemplate.newNoteProperties);
+  // merge template and recipe newNoteProperties
+  selectedTemplate.newNoteProperties =  namedObjectDeepMerge(recipe.newNoteProperties, selectedTemplate.newNoteProperties);
   return selectedTemplate;
 }
 
