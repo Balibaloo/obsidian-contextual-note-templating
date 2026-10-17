@@ -1,9 +1,9 @@
 import { TAbstractFile } from "obsidian";
 import { Template } from "../templates";
-import { TemplateVariable } from "../variables";
+import { Prompt } from "../prompts";
 import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
-import { choseRecipe, getReplacedVariablesText, makeRecipe } from "./recipes";
-import { TemplateVariableVariables_Note } from "src/variables/providers/note";
+import { choseRecipe, getPromptsInsertedText, makeRecipe } from "./recipes";
+import { PromptVariables_Note } from "src/prompts/providers/note";
 
 export type Recipe = hasNewNoteProperties & {
 	name: string;
@@ -20,9 +20,9 @@ export type hasNewNoteProperties = {
 export type NewNoteProperties = {
 	output_filename: string,
 	output_folder_path: string,
-	variables: TemplateVariable[],
+	prompts: Prompt[],
 	selection_replace_template?: string,
-	make_for?: TemplateVariableVariables_Note & {vault_root: boolean} | null,
+	make_for?: PromptVariables_Note & {vault_root: boolean} | null,
 }
 
 export {
@@ -31,5 +31,5 @@ export {
 	namedObjectDeepMerge,
 	choseRecipe,
 	makeRecipe,
-	getReplacedVariablesText,
+	getPromptsInsertedText,
 };

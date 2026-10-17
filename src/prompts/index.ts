@@ -1,19 +1,19 @@
 
-import { getVariableValues } from "./templateVariables";
-import { TemplateVariableType, TemplateVariableVariables, variableProviderVariableParsers } from "./providers";
+import { getPromptValues } from "./prompts";
+import { PromptType, PromptVariables, promptProviderVariableParsers } from "./providers";
 import { normalizePath } from "obsidian";
 import { join } from "path";
 
-export enum ReservedVariableName {
+export enum ReservedPromptName {
   recipe_name = "recipe_name",
   with_name = "with_name",
   in_folder = "in_folder",
   replaces_selection_with = "replaces_selection_with",
 }
 
-export type TemplateVariable = {
+export type Prompt = {
   name: string,
-  type: TemplateVariableType,
+  type: PromptType,
   disabled: boolean,
   hidden: boolean,
   required?: boolean,
@@ -22,7 +22,7 @@ export type TemplateVariable = {
   placeholder?: string,
   prompt?: string,
   description?: string,
-} & TemplateVariableVariables
+} & PromptVariables
 
 function getRelativePath( path:string|null|undefined, relativeRootPath:string|null|undefined ): string|undefined {
   if ( path === "" || path === null || path === undefined )
@@ -41,8 +41,8 @@ function getRelativePath( path:string|null|undefined, relativeRootPath:string|nu
 }
 
 export {
-  getVariableValues,
-  TemplateVariableType,
-  variableProviderVariableParsers, 
+  getPromptValues,
+  PromptType,
+  promptProviderVariableParsers as variableProviderVariableParsers, 
   getRelativePath,
 };

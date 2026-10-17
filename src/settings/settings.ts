@@ -88,7 +88,7 @@ export class PTSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Selection delimiters")
-      .setDesc(fragWithHTML(`The set of characters that will be used to split the selection into separate values. Used with the <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#use-selected-text-to-populate-prompts' style="color:var(--interactive-accent-hover)">"uses_selection" variable property</a>.`))
+      .setDesc(fragWithHTML(`The set of characters that will be used to split the selection into separate values. Used with the <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#use-selected-text-to-populate-prompts' style="color:var(--interactive-accent-hover)">"uses_selection" prompt property</a>.`))
       .addText(text => {
         text.setValue(this.plugin.settings.selectionDelimiters)
         text.onChange(async v => {

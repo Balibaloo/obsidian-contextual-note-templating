@@ -1,6 +1,6 @@
 // https://github.com/chhoumann/quickadd/blob/master/src/gui/GenericInputPrompt/GenericInputPrompt.ts#L24
 import { App, ButtonComponent, Modal, Notice, TextComponent } from "obsidian";
-import { TemplateVariable } from ".";
+import { Prompt } from ".";
 
 
 export class GenericInputPrompt extends Modal {
@@ -18,17 +18,17 @@ export class GenericInputPrompt extends Modal {
 
 	public static Prompt(
 		app: App,
-		variable: TemplateVariable,
+		prompt: Prompt,
     validator?: (text:string) => boolean,
     validationErrorMessage?: string,
 	): Promise<string> {
 		const newPromptModal = new GenericInputPrompt(
 			app,
-			variable.prompt || variable.name,
-			variable.description,
-			variable.placeholder,
-			variable.initial,
-			variable.required,
+			prompt.prompt || prompt.name,
+			prompt.description,
+			prompt.placeholder,
+			prompt.initial,
+			prompt.required,
       validator,
       validationErrorMessage,
 		);

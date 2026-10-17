@@ -42,7 +42,7 @@ recipes:
         hidden: "true|false (false)"
         disabled: "true|false (false)"
         
-        ## Variable types
+        ## Prompt types
         # Text
         matches_regex: "text"
 

@@ -1,6 +1,5 @@
 import { Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
-import { ReservedVariableName, TemplateVariable, TemplateVariableType } from './variables';
 import { FilteredOpenerMissingNotice } from './notice';
 import { 
 	Recipe,

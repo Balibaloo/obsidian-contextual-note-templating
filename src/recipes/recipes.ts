@@ -1,7 +1,7 @@
 import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import PTPlugin from "../main";
 import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
-import { ReservedVariableName, TemplateVariable, getRelativePath, getVariableValues } from "../variables";
+import { ReservedPromptName, Prompt, getRelativePath, getPromptValues } from "../prompts";
 import { getRecipeTemplate } from "../templates";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
@@ -107,7 +107,7 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
 export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
   // console.log("Making recipe:", recipe);
 
-  let variablesToGather = recipe.newNoteProperties.variables;
+  let promptsToShow = recipe.newNoteProperties.prompts;
 
   const recipeTargetAbstract = await getRecipeTarget(plugin, recipe);
 
@@ -154,22 +154,22 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     }
 
     templateContents = await this.app.vault.cachedRead(templateNote);
-    variablesToGather = namedObjectDeepMerge(variablesToGather, chosenTemplate.newNoteProperties.variables);
+    promptsToShow = namedObjectDeepMerge(promptsToShow, chosenTemplate.newNoteProperties.prompts);
     recipe.newNoteProperties = namedObjectDeepMerge(recipe.newNoteProperties, chosenTemplate.newNoteProperties);
   }
 
-  variablesToGather = variablesToGather.filter(v => !v.hidden);
+  promptsToShow = promptsToShow.filter(v => !v.hidden);
 
   const selections:(EditorSelection|null)[] = plugin.app.workspace.activeEditor?.editor?.listSelections() ?? [ null ];
   const creatingMultipleNotes = selections.length > 1;
 
   for (let selection of selections){
-    await runRecipeWithSelection( plugin, recipe, variablesToGather, templateContents, selection, creatingMultipleNotes )
+    await runRecipeWithSelection( plugin, recipe, promptsToShow, templateContents, selection, creatingMultipleNotes )
   }
 
 }
 
-async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variablesToGather:TemplateVariable[], templateContents:string, selection:EditorSelection|null, creatingMultipleNotes:boolean){
+async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsToShow:Prompt[], templateContents:string, selection:EditorSelection|null, creatingMultipleNotes:boolean){
   const abstractRecipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
   if ( ! abstractRecipeSource ){
     new Notice("Error: Recipe source doesn't exist anymore. Please reload this recipe.");
@@ -178,10 +178,10 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
 
 
   let propertyValues: { [key:string] : string } = {
-    [ReservedVariableName.recipe_name]:recipe.name,
-    [ReservedVariableName.in_folder]: recipe.newNoteProperties.output_folder_path?.trim() ?? "./",
-    [ReservedVariableName.with_name]: recipe.newNoteProperties.output_filename?.trim() ?? `{{${ReservedVariableName.recipe_name}}}`,
-    [ReservedVariableName.replaces_selection_with]: recipe.newNoteProperties.selection_replace_template?.trim() ?? `[[{{${ReservedVariableName.with_name}}}]]`,
+    [ReservedPromptName.recipe_name]:recipe.name,
+    [ReservedPromptName.in_folder]: recipe.newNoteProperties.output_folder_path?.trim() ?? "./",
+    [ReservedPromptName.with_name]: recipe.newNoteProperties.output_filename?.trim() ?? `{{${ReservedPromptName.recipe_name}}}`,
+    [ReservedPromptName.replaces_selection_with]: recipe.newNoteProperties.selection_replace_template?.trim() ?? `[[{{${ReservedPromptName.with_name}}}]]`,
   };
 
 
@@ -192,19 +192,19 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
     const selectionSplit = selectionText.split(new RegExp(`[${plugin.settings.selectionDelimiters}]`,"g"))
       .map(v=>v.trim());
 
-    const variablesToSelect = variablesToGather.filter(v => v.use_selection);
+    const promptsThatUseSelection = promptsToShow.filter(v => v.use_selection);
 
-    selectionValues = variablesToSelect.reduce((acc:any, variable:TemplateVariable, index) => {
+    selectionValues = promptsThatUseSelection.reduce((acc:any, prompt:Prompt, index) => {
       if (selectionSplit[index])
-        acc[variable.name] = selectionSplit[index];
+        acc[prompt.name] = selectionSplit[index];
       return acc;
     }, {});
-    // console.log("Found selection values:", selectionVariables);
+    // console.log("Found selection values:", selectionValues);
   }
 
   let gatheredValues;
   try {
-    gatheredValues = await getVariableValues(plugin.app, variablesToGather, selectionValues, propertyValues, abstractRecipeSource.path);
+    gatheredValues = await getPromptValues(plugin.app, promptsToShow, selectionValues, propertyValues, abstractRecipeSource.path);
   } catch (e) {
     new Notice(e);
     return console.error("Error: Failed to get all prompt values");
@@ -212,7 +212,7 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
 
   console.log("Gathered", gatheredValues);
 
-  const newNoteFolderRelativePath = gatheredValues[ReservedVariableName.in_folder];
+  const newNoteFolderRelativePath = gatheredValues[ReservedPromptName.in_folder];
   const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractRecipeSource);
   if (!newNoteFolder){
     new Notice(`Error: Failed to determine ${recipe.name} output path`);
@@ -226,8 +226,8 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
 
   let newNote;
   try {
-    const newNoteContents = getReplacedVariablesText(templateContents, gatheredValues);
-    const newNoteFileName = gatheredValues[ReservedVariableName.with_name];
+    const newNoteContents = getPromptsInsertedText(templateContents, gatheredValues);
+    const newNoteFileName = gatheredValues[ReservedPromptName.with_name];
     
     newNote = await plugin.app.vault.create(
       `${newNoteFolder}/${newNoteFileName}.md`,
@@ -239,7 +239,7 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
   }
 
   if ( selection && ! selectionIsEmpty( selection )){
-    const replacementText = gatheredValues[ReservedVariableName.replaces_selection_with];
+    const replacementText = gatheredValues[ReservedPromptName.replaces_selection_with];
     
     // TODO fix selection replacement when focus changes, when creating multiple files
     const [selectionStart, selectionEnd] = getOrderedSelectionBounds(selection);
@@ -255,7 +255,7 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variables
 }
 
 
-export function getReplacedVariablesText(text: string, values:{[key: string]: string}): string{
+export function getPromptsInsertedText(text: string, values:{[key: string]: string}): string{
   function escapeRegExp(str:string) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }

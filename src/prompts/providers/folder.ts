@@ -1,8 +1,8 @@
 import { App, Notice, TFolder } from "obsidian";
-import { getRelativePath, TemplateVariable } from "..";
+import { getRelativePath, Prompt } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
-export type TemplateVariableVariables_Folder = {
+export type PromptVariables_Folder = {
   root_folder: string,
   depth: number,
   include_roots: boolean,
@@ -14,7 +14,7 @@ export type TemplateVariableVariables_Folder = {
   folder_output_format: string,
 };
 
-export const parseFolderVariableFrontmatter = (app: App, fm:any) => ({
+export const parseFolderPromptFrontmatter = (app: App, fm:any) => ({
   root_folder: fm.in_folder,
   depth: fm.at_depth,
   include_roots: typeof fm?.includes_roots === "undefined" ? undefined :
@@ -28,10 +28,10 @@ export const parseFolderVariableFrontmatter = (app: App, fm:any) => ({
   folder_output_format: fm.folder_output_format,
 })
 
-export async function getFolderVariableValue( app:App, variable:TemplateVariable&TemplateVariableVariables_Folder, existingValue:string, sourceNotePath:string ): Promise<string> {
+export async function getFolderPromptValue( app:App, prompt:Prompt&PromptVariables_Folder, existingValue:string, sourceNotePath:string ): Promise<string> {
   const parentFolderPath = sourceNotePath?.split("/").slice(0, -1).join("/") ?? "/";
 
-  if (!validateFolder(app, variable, existingValue, parentFolderPath, false)) {
+  if (!validateFolder(app, prompt, existingValue, parentFolderPath, false)) {
     if ( existingValue )
       new Notice(`Invalid selection: ${existingValue}`);
     
@@ -42,36 +42,36 @@ export async function getFolderVariableValue( app:App, variable:TemplateVariable
       }
 
       const newProjectFolder = await filteredOpener.api_getFolder({
-          name: variable.filter_set_name,
-          rootFolder: variable.root_folder,
-          includePathName: getRelativePath( variable.include_path_name, parentFolderPath ),
-          excludePathName: getRelativePath( variable.exclude_path_name, parentFolderPath ),
-          includeFolderName: variable.include_folder_name,
-          excludeFolderName: variable.exclude_folder_name,
-          includeParents: variable.include_roots,
-          depth: variable.depth,
+          name: prompt.filter_set_name,
+          rootFolder: prompt.root_folder,
+          includePathName: getRelativePath( prompt.include_path_name, parentFolderPath ),
+          excludePathName: getRelativePath( prompt.exclude_path_name, parentFolderPath ),
+          includeFolderName: prompt.include_folder_name,
+          excludeFolderName: prompt.exclude_folder_name,
+          includeParents: prompt.include_roots,
+          depth: prompt.depth,
         });
       if (!(newProjectFolder instanceof TFolder))
-        throw new Error(`Error: Filtered Opener plugin did not return a folder for variable ${variable.name}`);
+        throw new Error(`Error: Filtered Opener plugin did not return a folder for prompt ${prompt.name}`);
       
       existingValue = newProjectFolder.path;
     } catch (e){
       console.log(e);
     }
-    validateFolder(app, variable, existingValue, parentFolderPath, true);
+    validateFolder(app, prompt, existingValue, parentFolderPath, true);
   }
 
   
-  if ( !["path","name"].contains( variable.folder_output_format ) ){
-    if ( variable.folder_output_format )
-      console.warn("Unrecognized folder_output_format value:", variable.folder_output_format);
+  if ( !["path","name"].contains( prompt.folder_output_format ) ){
+    if ( prompt.folder_output_format )
+      console.warn("Unrecognized folder_output_format value:", prompt.folder_output_format);
     
-    variable.folder_output_format = "path";
+    prompt.folder_output_format = "path";
   }
   
   // @ts-ignore earlier validateFolder ensured that return value is a valid folder
   const absolutePath = getRelativePath( existingValue, parentFolderPath ) as string;
-  if ( variable.folder_output_format === "name" ){
+  if ( prompt.folder_output_format === "name" ){
     // If absolute path has no slash then it is in root
     return absolutePath.split("/").at(-1) || absolutePath;
   }
@@ -80,12 +80,12 @@ export async function getFolderVariableValue( app:App, variable:TemplateVariable
 }
 
 
-function validateFolder(app: App, variable: TemplateVariable & TemplateVariableVariables_Folder, value: string, relativeRootPath:string, throwErrors: boolean): boolean {
+function validateFolder(app: App, prompt: Prompt & PromptVariables_Folder, value: string, relativeRootPath:string, throwErrors: boolean): boolean {
   const resolvedPath = getRelativePath( value, relativeRootPath );
 
   if (!resolvedPath || !(app.vault.getAbstractFileByPath( resolvedPath ) instanceof TFolder)) {
-    if (variable.required && throwErrors)
-      throw new Error(`Error: missing required folder variable ${variable.name}`);
+    if (prompt.required && throwErrors)
+      throw new Error(`Error: missing required folder prompt ${prompt.name}`);
     return false;
   }
 

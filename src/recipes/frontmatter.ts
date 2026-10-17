@@ -5,13 +5,14 @@ import {
 } from "../templates";
 import { 
   getRelativePath,
-  TemplateVariable, 
-  TemplateVariableType, 
+  Prompt, 
+  PromptType, 
   variableProviderVariableParsers,
-} from "../variables";
+} from "../prompts";
 
 // @ts-ignore yaml bundled by esbuild-yaml
 import recipeSchema from "../../recipeSchema.yaml";
+import { DEFAULT_PROMPT_VARIABLES_NOTE, parseNotePromptFrontmatter } from "src/prompts/providers/note";
 
 export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
   return getRecipesFromFM( app, await getFrontmatter( app, file ), file);
@@ -57,18 +58,18 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
   return {
     output_filename: fm.with_name,
     output_folder_path: fm.in_folder,
-    variables: getVariablesFromFM(app,fm),
+    prompts: getPromptsFromFM(app,fm),
     selection_replace_template: fm.replaces_selection_with,
     make_for: typeof fm?.make_for === 'string' 
       ? { 
-        ...DEFAULT_VARIABLE_VALUES_NOTE,
+        ...DEFAULT_PROMPT_VARIABLES_NOTE,
         filter_set_name: fm.make_for,
         vault_root: false,
       } 
       : fm?.make_for === null || fm?.make_for === undefined
         ? null
         : {
-          ...parseNoteVariableFrontmatter(app, fm.make_for),
+          ...parseNotePromptFrontmatter(app, fm.make_for),
           vault_root: typeof fm.make_for.vault_root === "undefined" ? undefined :
             typeof fm.make_for.vault_root === "boolean" ? fm.make_for.vault_root :
             Boolean(fm.make_for.vault_root?.[0]?.toUpperCase() === "T"),
@@ -77,13 +78,13 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
 }
 
 
-function getVariablesFromFM(app: App, fm: FrontMatterCache) {
-  return (fm?.with_prompts || []).map((v: any): TemplateVariable => {
-    fmValidateVariable( v );
-    const type: TemplateVariableType = TemplateVariableType[v.of_type as keyof typeof TemplateVariableType]
-      || TemplateVariableType.text;
+function getPromptsFromFM(app: App, fm: FrontMatterCache) {
+  return (fm?.with_prompts || []).map((v: any): Prompt => {
+    fmValidatePrompt( v );
+    const type: PromptType = PromptType[v.of_type as keyof typeof PromptType]
+      || PromptType.text;
 
-    const baseVariables: TemplateVariable = {
+    const basePrompt: Prompt = {
       name: v.called,
       type: type,
       disabled: typeof v?.disabled === "undefined" ? undefined :
@@ -104,8 +105,8 @@ function getVariablesFromFM(app: App, fm: FrontMatterCache) {
       description: v.described_as,
     }
 
-    return Object.assign(baseVariables, variableProviderVariableParsers[type](app,v))
-  }).filter(( tv: TemplateVariable ) => ! tv.disabled )
+    return Object.assign(basePrompt, variableProviderVariableParsers[type](app,v))
+  }).filter(( tv: Prompt ) => ! tv.disabled )
 }
 
 
@@ -207,13 +208,13 @@ function fmValidateTemplate( fm:FrontMatterCache ){
   validateFmSchema( fm, exampleTemplate, "template");
 }
 
-function fmValidateVariable( fm:FrontMatterCache ){
-  const exampleVariable = recipeSchema["recipes"]?.[0]?.["with_prompts"]?.[0];
-  if (!exampleVariable){
+function fmValidatePrompt( fm:FrontMatterCache ){
+  const examplePrompt = recipeSchema["recipes"]?.[0]?.["with_prompts"]?.[0];
+  if (!examplePrompt){
     throw new Error("Failed to get schema for prompt");
   }
 
-  validateFmSchema( fm, exampleVariable, "prompt");
+  validateFmSchema( fm, examplePrompt, "prompt");
 }
 
 function validateFmSchema( fm:FrontMatterCache, schema:FrontMatterCache, name:string){

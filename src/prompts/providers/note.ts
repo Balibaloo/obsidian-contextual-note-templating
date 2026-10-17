@@ -1,8 +1,8 @@
 import { App, Notice, TFile } from "obsidian";
-import { getRelativePath, TemplateVariable } from "..";
+import { getRelativePath, Prompt } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
-export const DEFAULT_VARIABLE_VALUES_NOTE : TemplateVariableVariables_Note = {
+export const DEFAULT_PROMPT_VARIABLES_NOTE : PromptVariables_Note = {
   filter_set_name: "",
   include_path_name: "",
   exclude_path_name: "",
@@ -13,7 +13,7 @@ export const DEFAULT_VARIABLE_VALUES_NOTE : TemplateVariableVariables_Note = {
   note_output_format: "",
 }
 
-export type TemplateVariableVariables_Note = {
+export type PromptVariables_Note = {
   filter_set_name: string,
   include_path_name: string,
   exclude_path_name: string,
@@ -24,7 +24,7 @@ export type TemplateVariableVariables_Note = {
   note_output_format: string,
 };
 
-export const parseNoteVariableFrontmatter = (app: App, fm:any) : TemplateVariableVariables_Note => ({
+export const parseNotePromptFrontmatter = (app: App, fm:any) : PromptVariables_Note => ({
   filter_set_name: fm.filter_set_name,
   include_path_name: fm.include_path_name,
   exclude_path_name: fm.exclude_path_name,
@@ -35,10 +35,10 @@ export const parseNoteVariableFrontmatter = (app: App, fm:any) : TemplateVariabl
   note_output_format: fm.note_output_format,
 })
 
-export async function getNoteVariableValue( app:App, variable:TemplateVariable&TemplateVariableVariables_Note, existingValue:string, sourceNotePath:string ): Promise<string> {
+export async function getNotePromptValue( app:App, prompt:Prompt&PromptVariables_Note, existingValue:string, sourceNotePath:string ): Promise<string> {
   const parentFolderPath = sourceNotePath?.split("/").slice(0, -1).join("/") ?? "/";
 
-  if (!validateNote(app, variable, existingValue, parentFolderPath, false)) {
+  if (!validateNote(app, prompt, existingValue, parentFolderPath, false)) {
     if ( existingValue )
       new Notice(`Invalid selection: ${existingValue}`);
     
@@ -50,36 +50,36 @@ export async function getNoteVariableValue( app:App, variable:TemplateVariable&T
        
 
       const selectedNote = await filteredOpener.api_getNote({
-        name: variable.filter_set_name,
-        includePathName: getRelativePath( variable.include_path_name, parentFolderPath ),
-        excludePathName: getRelativePath( variable.exclude_path_name, parentFolderPath ),
-        includeNoteName: variable.include_note_name,
-        excludeNoteName: variable.exclude_note_name,
-        includeTags: variable.include_tags,
-        excludeTags: variable.exclude_tags,
+        name: prompt.filter_set_name,
+        includePathName: getRelativePath( prompt.include_path_name, parentFolderPath ),
+        excludePathName: getRelativePath( prompt.exclude_path_name, parentFolderPath ),
+        includeNoteName: prompt.include_note_name,
+        excludeNoteName: prompt.exclude_note_name,
+        includeTags: prompt.include_tags,
+        excludeTags: prompt.exclude_tags,
       });
 
       if (!(selectedNote instanceof TFile))
-        throw new Error(`Error: Filtered Opener plugin did not return a note for variable ${variable.name}`);
+        throw new Error(`Error: Filtered Opener plugin did not return a note for prompt ${prompt.name}`);
                   
       existingValue = selectedNote.path;
     } catch (e){
       console.log(e);
     }
-    validateNote(app, variable, existingValue, parentFolderPath, true);
+    validateNote(app, prompt, existingValue, parentFolderPath, true);
   }
 
     
-  if ( !["path","name"].contains( variable.note_output_format ) ){
-    if ( variable.note_output_format )
-      console.warn("Unrecognized note_output_format value:", variable.note_output_format);
+  if ( !["path","name"].contains( prompt.note_output_format ) ){
+    if ( prompt.note_output_format )
+      console.warn("Unrecognized note_output_format value:", prompt.note_output_format);
     
-    variable.note_output_format = "path";
+    prompt.note_output_format = "path";
   }
   
   // @ts-ignore earlier validateNote ensured that return value is a valid note
   const absolutePath = getRelativePath( existingValue, parentFolderPath ) as string;
-  if ( variable.note_output_format === "name" ){
+  if ( prompt.note_output_format === "name" ){
     // If absolute path has no slash then it is in root
     return absolutePath.split("/").at(-1) || absolutePath;
   }
@@ -88,12 +88,12 @@ export async function getNoteVariableValue( app:App, variable:TemplateVariable&T
 }
 
 
-function validateNote(app: App, variable: TemplateVariable & TemplateVariableVariables_Note, value: string, relativeRootPath:string, throwErrors: boolean): boolean {
+function validateNote(app: App, prompt: Prompt & PromptVariables_Note, value: string, relativeRootPath:string, throwErrors: boolean): boolean {
   const resolvedPath = getRelativePath( value , relativeRootPath );
 
   if ( ! resolvedPath || ! (app.vault.getAbstractFileByPath( resolvedPath + ".md" ) instanceof TFile)) {
-    if (variable.required && throwErrors)
-      throw new Error(`Error: missing required note variable ${variable.name}`);
+    if (prompt.required && throwErrors)
+      throw new Error(`Error: missing required note prompt ${prompt.name}`);
     return false;
   }
 
