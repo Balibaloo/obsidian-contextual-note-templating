@@ -171,7 +171,7 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
   if (clone2 instanceof Array && clone1 instanceof Array) {
     // merge same name items, push new items 
     clone2.forEach((item: any) => {
-      const sharedIndex = clone1.findIndex((v: any) => v.name === item.name);
+      const sharedIndex = clone1.findIndex((v: any) => ( v.name === item.name ) && v.name && item.name);
       if (sharedIndex === -1)
         return clone1.push(item);
 
