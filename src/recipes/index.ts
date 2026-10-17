@@ -1,6 +1,6 @@
 import { TAbstractFile } from "obsidian";
-import { Template } from "../templates";
 import { Prompt } from "../prompts";
+import { Variation } from "../variations";
 import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
 import { choseRecipe, getPromptsInsertedText, makeRecipe } from "./recipes";
 import { PromptVariables_Note } from "src/prompts/providers/note";
@@ -9,7 +9,7 @@ export type Recipe = hasNewNoteProperties & {
 	name: string;
 	hidden: boolean;
 	disabled: boolean;
-	templates: Template[];
+	variations: Variation[];
 	sourceNotePath: string;
 }
 
@@ -23,6 +23,7 @@ export type NewNoteProperties = {
 	prompts: Prompt[],
 	selection_replace_template?: string,
 	make_for?: PromptVariables_Note & {vault_root: boolean} | null,
+	with_template: string,
 }
 
 export {

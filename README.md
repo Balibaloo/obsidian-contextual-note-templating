@@ -1,5 +1,7 @@
 # Contextual Note Templating
-A plugin for [Obsidian](https://obsidian.md) to create notes with any template, aks to enter any values, and where the finished note should go.
+A plugin for [Obsidian](https://obsidian.md) that lets you make notes for notes.
+
+Input values, use a template, put the note where it needs to go.
 <br> 
 
 <!-- examples overhaul -->
@@ -18,7 +20,7 @@ A plugin for [Obsidian](https://obsidian.md) to create notes with any template, 
     - [Your first recipe](#first-recipes)
     - [Change note name](#change-note-name)
     - [Change output folder](#change-output-folder)
-    - [Use a note template](#use-a-template)
+    - [Use a note variation](#use-a-variation)
     - [Add a prompt](#add-a-prompt)
   </details>
 
@@ -81,7 +83,7 @@ If you have any questions, please feel free to [ask for help here](https://githu
 **Your notes can hold recipes to make other notes**.<br>
 For example a central Project note can have a list of recipes to make various Task notes for itself.<br>
 
-**You can have multiple versions of a recipe by adding Templates to the Recip**e<br>
+**You can have multiple versions of a recipe by adding variations to the Recip**e<br>
 Before creating a "meeting note" for example, you can chose between creating a "Quick catch-up" note or a big "Quarterly review" note.  
 
 And **You can have a Prompt ask you to enter a value**, allowing you to substitute/input values when youre actually making the note,<br>
@@ -185,7 +187,7 @@ The new note will be created in a folder called "tasks" next to your note.
 <!-- - [ ] gif -->
 
 
-## Use a template
+## Use a variation
 First create a note and populate it with your template contents.<br>
 Here is a sample note called "Task template note":
 ```
@@ -197,12 +199,12 @@ Task todo list:
 In this example the note is in the same folder as the note with the recipe:<br>
 <img src="./assets/example-file-structure-for-template.png" alt="File layout example" width="400"/>
 
-Then add the `with_templates` property to your recipe:
+Then add the `variations` property to your recipe:
 ```yaml
 ---
 recipes:
   - make_a: "task"
-    with_templates:
+    variations:
       - called: "first template"
         at_path: "./Task template note"
 ---
@@ -216,13 +218,13 @@ The new note will now contain the contents of the template note.
 > [!NOTE]
 > These templates are compatible with the [Templater plugin](https://github.com/SilentVoid13/Templater) as it will run after template note contents are inserted into the note.
 
-### Use multiple templates
-Add another template as shown below:
+### Use multiple variations
+Add another variation as shown below:
 ```yaml
 ---
 recipes:
   - make_a: "task"
-    with_templates:
+    variations:
     - called: "first template"
       at_path: "./task template"
     - called: "second template"
@@ -230,7 +232,7 @@ recipes:
 ---
 ```
 
-When you add multiple templates, you will be prompted to select a template when creating a note.
+When you add multiple variations, you will be prompted to select a variation when creating a note.
 
 <!-- - [ ] gif -->
 
@@ -271,7 +273,7 @@ with_name: "{{recipe_name}} - {{my_description}}"
 
 
 #### Using the prompt value in a template
-To use the prompt value in a template, include `{{prompt_name}}` in your template note.<br>
+To use the prompt value in a template, include `{{prompt_name}}` in your variation note.<br>
 
 For example, if you have a prompt called `note_name`, you can use it in your template:
 ```
@@ -454,19 +456,19 @@ add flow
 ## Hiding elements
 Hiding elements is useful because they will be hidden from view but are still able to be [imported](#import-recipes-from-other-notes) and un-hidden. (or using [global recipes](#make-a-recipe-available-globally))
 
-You can hide [recipes](#recipes), [Templates](#templates) and [Prompts](#prompts) by adding `hidden: true`.
+You can hide [recipes](#recipes), [variations](#variations) and [Prompts](#prompts) by adding `hidden: true`.
 
 You can hide a rarely used element and then un-hide it in a specific note by setting `hidden: false`.
 To fully disable an element, see [disabling elements](#disabling-elements).
 
-In the example below, the `useless note` recipe and the "default" template for the `task` are hidden.
+In the example below, the `useless note` recipe and the "default" variation for the `task` are hidden.
 ```YAML
 ---
 recipes:
   - make_a: "useless note"
     hidden: true
   - make_a: "task"
-    with_templates:
+    variations:
       - called: "default"
         hidden: true
       - called: "special"
@@ -528,7 +530,7 @@ recipes hold all the configuration of how to make a note.
 | `with_name` | | "{{recipe_name}}" | The name of the new note.<br>Defaults to the name of the recipe.<br>See [changing output note name](#change-note-name) |
 | `in_folder` |  | "./" | The output folder of the new note.<br>By default is the folder of the current note.<br> See [changing output folder](#change-output-folder) |
 | `replaces_selection_with` | | "\[\[{{with_name}}]]" | The text that replaces the selection when [using selected text to populate prompts](#use-selected-text-to-populate-prompts).<br>By default is a link to the new note |
-| `with_templates` | | | A list of [templates](#templates) |
+| `variations` | | | A list of [variations](#variations) |
 | `with_prompts` | | | A list of [prompts](#prompts) |
 | `hidden`         |          | false   | Hides the recipe.<br>See [hiding elements](#hiding-elements) |
 | `disabled`       |          | false   | Disables the recipe.<br>See [disabling elements](#disabling-elements) |
@@ -536,15 +538,15 @@ recipes hold all the configuration of how to make a note.
 
 
 
-## Templates
+## variations
 
-[Introduction to Templates](#use-a-template)
+[Introduction to variations](#use-a-variation)
 
-Templates have properties that can override recipe properties when the template is used, eg `with_name`
+variations have properties that can override recipe properties when the variation is used, eg `with_name`
 
 | Property name | Required | Default | Description |
 |-|-|-|-|
-| `called` | Yes | | The name of the template |
+| `called` | Yes | | The name of the variation |
 | `at_path` | Yes | | The path to the template |
 | `with_name` | | "{{recipe_name}}" | The name of the new note.<br>Defaults to the name of the recipe.<br>See [changing output note name](#change-note-name) |
 | `in_folder` |  | "./" | The output folder of the new note.<br>By default is the folder of the current note.<br> See [changing output folder](#change-output-folder) |

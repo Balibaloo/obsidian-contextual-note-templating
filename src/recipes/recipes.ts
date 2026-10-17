@@ -2,7 +2,7 @@ import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstr
 import PTPlugin from "../main";
 import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues } from "../prompts";
-import { getRecipeTemplate } from "../templates";
+import { getRecipeVariation } from "../variations";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
 type NoteDestination = {
@@ -130,32 +130,33 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     recipe.sourceNotePath = recipeTargetAbstract.path;
   }
 
-  // If templates configured
+  // If variations configured
   let templateContents = "";
-  if (recipe.templates.length !== 0) {
-    const chosenTemplate = await getRecipeTemplate(recipe);
-    // console.log("Chosen template:", chosenTemplate);
-    if (!chosenTemplate) {
-      new Notice("Error: No template selected");
-      return;
+  let variationName = "";
+  if (recipe.variations.length !== 0) {
+    
+    const chosenVariation = await getRecipeVariation(recipe);
+    
+    if ( chosenVariation ) {
+      variationName = chosenVariation.name;
+      const recipeName = recipe.name;
+
+      recipe = namedObjectDeepMerge(recipe, chosenVariation)
+      recipe.name = recipeName;
     }
+  }
+
+  if ( recipe.newNoteProperties.with_template ) {
 
     // get template
-    const templatePath: string | void = resolvePathRelativeToAbstractFile(chosenTemplate.path, recipeTargetAbstract);
-    if (!templatePath) {
-      new Notice(`Error: Invalid path for the ${chosenTemplate.name} template of the ${recipe.name} recipe`);
-      return;
-    }
-
-    const templateNote = this.app.vault.getAbstractFileByPath(templatePath+".md");
+    const templatePath: string | void = resolvePathRelativeToAbstractFile(recipe.newNoteProperties.with_template, recipeTargetAbstract);
+    const templateNote = templatePath && plugin.app.vault.getAbstractFileByPath(templatePath+".md");
     if (!(templateNote instanceof TFile)) {
-      new Notice("Error: Template does not exist: " + templatePath);
+      new Notice(`Error: Invalid template file for the ${variationName} variation of the ${recipe.name} recipe`);
       return;
     }
-
-    templateContents = await this.app.vault.cachedRead(templateNote);
-    promptsToShow = namedObjectDeepMerge(promptsToShow, chosenTemplate.newNoteProperties.prompts);
-    recipe.newNoteProperties = namedObjectDeepMerge(recipe.newNoteProperties, chosenTemplate.newNoteProperties);
+  
+    templateContents = await plugin.app.vault.cachedRead(templateNote);
   }
 
   promptsToShow = promptsToShow.filter(v => !v.hidden);

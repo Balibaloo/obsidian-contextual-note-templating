@@ -9,6 +9,7 @@ recipes:
     disabled: "true|false (false)"
     with_name: "text ({{recipe_name}})"
     in_folder: "text (./)"
+    with_template: "text"
     replaces_selection_with: "text ([[{{with_name}}]])"
     make_for: # filter_set_name (the note the recipe is in)
       vault_root: true|false (false)
@@ -20,11 +21,11 @@ recipes:
       include_tags: "text"
       exclude_tags: "text"
       note_output_format: "path|name (path)"
-    with_templates: 
+    variations: 
       - called: "!text"
         hidden: "true|false (false)"
         disabled: "true|false (false)"
-        at_path: "!text"
+        with_template: "text"
         with_name: "text ({{recipe_name}})"
         in_folder: "text (./)"
         replaces_selection_with: "text ([[{{with_name}}]])"

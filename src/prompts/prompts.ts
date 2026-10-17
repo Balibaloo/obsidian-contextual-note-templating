@@ -8,7 +8,7 @@ export async function getPromptValues(app: App, prompts: Prompt[], selectionValu
   // build gathered values object
   const gatheredValues = { ...propertyValues };
 
-  // Template gathered values with itself
+  // Insert gathered values into themselves
   for ( let key in gatheredValues ){
     gatheredValues[key] = getPromptsInsertedText( gatheredValues[key], gatheredValues);
   }
@@ -27,7 +27,7 @@ export async function getPromptValues(app: App, prompts: Prompt[], selectionValu
     //@ts-ignore prompt is a correct type but TS expects it to be the union of all correct types
     gatheredValues[prompt.name] = await promptProviderVariableGetters[prompt.type](app, prompt, val, sourceNotePath);
     
-    // Template gathered values with itself
+    // Insert gathered values into themselves
     for ( let key in gatheredValues ){
       gatheredValues[key] = getPromptsInsertedText( gatheredValues[key], gatheredValues);
     }

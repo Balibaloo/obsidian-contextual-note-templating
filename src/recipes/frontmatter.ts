@@ -1,8 +1,8 @@
 import { App, FrontMatterCache, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import { Recipe, NewNoteProperties, } from ".";
 import { 
-  Template, 
-} from "../templates";
+  Variation, 
+} from "../variations";
 import { 
   getRelativePath,
   Prompt, 
@@ -29,7 +29,7 @@ function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Re
       disabled: typeof iFm?.disabled === "undefined" ? undefined :
         typeof iFm?.disabled === "boolean" ? iFm?.disabled :
         Boolean(iFm?.disabled?.[0]?.toUpperCase() === "T"),
-      templates: getTemplatesFromFM(app, iFm),
+      variations: getVariatiosFromFM(app, iFm),
       newNoteProperties: getNewNotePropertiesFromFM(app, iFm),
       sourceNotePath: sourceFile.path,
     }
@@ -38,9 +38,9 @@ function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Re
   return newRecipes;
 }
 
-function getTemplatesFromFM(app: App, fm: FrontMatterCache): Template[] {
-  return (fm?.with_templates || []).map((tFm: any): Template =>
-  (fmValidateTemplate( tFm ), {
+function getVariatiosFromFM(app: App, fm: FrontMatterCache): Variation[] {
+  return (fm?.variations || []).map((tFm: any): Variation =>
+  (fmValidateVariation( tFm ), {
     name: tFm.called,
     hidden: typeof tFm?.hidden === "undefined" ? undefined :
       typeof tFm?.hidden === "boolean" ? tFm?.hidden :
@@ -48,10 +48,9 @@ function getTemplatesFromFM(app: App, fm: FrontMatterCache): Template[] {
     disabled: typeof tFm?.disabled === "undefined" ? undefined :
       typeof tFm?.disabled === "boolean" ? tFm?.disabled :
       Boolean(tFm?.disabled?.[0]?.toUpperCase() === "T"),
-    path: tFm.at_path,
     newNoteProperties: getNewNotePropertiesFromFM(app, tFm),
   })
-  ).filter(( t: Template ) => ! t.disabled );
+  ).filter(( t: Variation ) => ! t.disabled );
 }
 
 function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProperties {
@@ -59,6 +58,7 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
     output_filename: fm.with_name,
     output_folder_path: fm.in_folder,
     prompts: getPromptsFromFM(app,fm),
+    with_template: fm.with_template,
     selection_replace_template: fm.replaces_selection_with,
     make_for: typeof fm?.make_for === 'string' 
       ? { 
@@ -199,13 +199,13 @@ function fmValidateRecipe( fm:FrontMatterCache ){
   validateFmSchema( fm, exampleRecipe, "recipe");
 }
 
-function fmValidateTemplate( fm:FrontMatterCache ){
-  const exampleTemplate = recipeSchema["recipes"]?.[0]?.["with_templates"]?.[0];
-  if (!exampleTemplate){
-    throw new Error("Failed to get schema for template")
+function fmValidateVariation( fm:FrontMatterCache ){
+  const exampleVariation = recipeSchema["recipes"]?.[0]?.["variations"]?.[0];
+  if (!exampleVariation){
+    throw new Error("Failed to get schema for variation")
   }
   
-  validateFmSchema( fm, exampleTemplate, "template");
+  validateFmSchema( fm, exampleVariation, "variation");
 }
 
 function fmValidatePrompt( fm:FrontMatterCache ){
