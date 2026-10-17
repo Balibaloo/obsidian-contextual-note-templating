@@ -1,4 +1,4 @@
-import { App, FrontMatterCache, Notice, TAbstractFile, TFile } from "obsidian";
+import { App, FrontMatterCache, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import { Recipe, NewNoteProperties, } from ".";
 import { 
   Template, 

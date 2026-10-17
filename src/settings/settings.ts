@@ -49,7 +49,7 @@ export class PTSettingTab extends PluginSettingTab {
         .setName("List of starting notes")
         .setDesc("To make changes to this list, the Filtered Opener plugin.")
         .addDropdown(async dropdown => {
-          dropdown.setValue(this.plugin.settings.intentNotesFilterSetName);
+          dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
 
           // Get options from filtered opener plugin
           const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
@@ -58,7 +58,7 @@ export class PTSettingTab extends PluginSettingTab {
           
           // Reset filter set if no options
           if (options.length === 0){
-            this.plugin.settings.intentNotesFilterSetName = "";
+            this.plugin.settings.recipeNotesFilterSetName = "";
             await this.plugin.saveSettings();
           }
 
@@ -66,16 +66,16 @@ export class PTSettingTab extends PluginSettingTab {
           options.unshift(["", "All notes"])
 
           // Reset filter set if not in options
-          if ( ! options.map( opt => opt[0]).includes( this.plugin.settings.intentNotesFilterSetName )){
+          if ( ! options.map( opt => opt[0]).includes( this.plugin.settings.recipeNotesFilterSetName )){
             new Notice("Warning: Your note filter set is no longer in the list of options and has been reset", 0);
-            this.plugin.settings.intentNotesFilterSetName = "";
+            this.plugin.settings.recipeNotesFilterSetName = "";
             await this.plugin.saveSettings();
           }
 
           dropdown.addOptions(Object.fromEntries(options));
 
           dropdown.onChange(async v => {
-            this.plugin.settings.intentNotesFilterSetName = v;
+            this.plugin.settings.recipeNotesFilterSetName = v;
             await this.plugin.saveSettings();
           });
 

@@ -141,7 +141,7 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     }
 
     // get template
-    const templatePath: string | void = resolvePathRelativeToAbstractFile(chosenTemplate.path, abstractRecipeSource);
+    const templatePath: string | void = resolvePathRelativeToAbstractFile(chosenTemplate.path, recipeTargetAbstract);
     if (!templatePath) {
       new Notice(`Error: Invalid path for the ${chosenTemplate.name} template of the ${recipe.name} recipe`);
       return;
