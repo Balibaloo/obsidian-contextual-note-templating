@@ -118,27 +118,9 @@ export default class PTPlugin extends Plugin {
 		const normalizedRecipeName = recipe.name.toLowerCase()
 			.replaceAll(/[^\w\s]/g,"").replace(/\s+/g,' ').replace(/\s/g,'-');
 
-		this.addCommand({ id: `create-global-${normalizedRecipeName}`,
-			name: `Create global ${recipe.name}`,
-			callback: async () => {
-				try {
-					await this.reloadGlobalRecipes();
-					const chosenRecipe = this.settings.recipes.find(i => i.name === recipe.name);
-					if (!chosenRecipe) {
-						new Notice(`Error: Can't find the ${recipe.name} recipe in the global recipes note`);
-						return;
-					}
-
-					makeRecipe(this, chosenRecipe);
-
-				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
-				}
-			}
-		})
 
 		this.addCommand({ id: `create-${normalizedRecipeName}`,
-			name: `Create ${recipe.name} for note`,
+			name: `Create ${recipe.name}`,
 			callback: async () => {
 				const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
 				if (!filteredOpener) {
@@ -147,27 +129,17 @@ export default class PTPlugin extends Plugin {
 					return;
 				}
 
-				const recipeNote = await filteredOpener.api_getNote(this.settings.recipeNotesFilterSetName);
-				if (!(recipeNote instanceof TFile)) {
-					new Notice("Error: Note does not exist");
-					console.error("Error running", recipe.name ,"recipe, note does not exist:", recipeNote);
-					return;
-				}
-
 				try {
 					await this.reloadGlobalRecipes();
-					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
-					const noteRecipesWithGlobalRecipes = namedObjectDeepMerge(this.settings.recipes, noteRecipes) as Recipe[];
-					const chosenRecipe = noteRecipesWithGlobalRecipes.find(i => i.name === recipe.name);
-
-					if (!chosenRecipe) {
-						new Notice(`Error: Can't find the ${recipe.name} recipe in the global recipes note`);
-						return;
+					const refreshedRecipe = this.settings.recipes.find(r => r.name === recipe.name);
+					if ( ! refreshedRecipe){
+						return new Notice("Error: This recipe no longer exists in the global recipes note");
 					}
 
-					chosenRecipe.sourceNotePath = recipeNote.path;
+					
+					
+					makeRecipe(this, refreshedRecipe);
 
-					makeRecipe(this, chosenRecipe);
 				} catch (e) {
 					return new Notice(e, NOTICE_TIMEOUT);
 				}

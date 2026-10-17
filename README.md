@@ -120,7 +120,11 @@ This method requires you to have the note that has your recipes open and focused
 > **The default view for Frontmatter makes it impossible to edit your recipes**.<br>
 > To fix this, [use this documentation](https://help.obsidian.md/Editing+and+formatting/Properties#Display+modes) to **enable source mode** for note properties.
 
-#### Using a recipe for a different note
+#### make for a different note
+
+tidy section that opens opportunities for ... neatly
+
+ chose a note that has your recipe
 
 If you want to chose a recipe from a different note, use the alternative command:
 - <code>Create note with recipe <strong>from note</strong></code>.<br><br>
@@ -128,6 +132,16 @@ If you want to chose a recipe from a different note, use the alternative command
 This command will show you a list of notes from your vault so that you can chose a recipe from another note.<br>
 You have the option to [filter down the list of notes](#filter-the-list-of-notes-shown) to reduce the number of notes that you see.
 <!-- - [ ] gif -->
+
+make_for
+
+if you want to make for a different note, set note filter set path and name to filter only that note
+
+vault_root true overrides filter set
+
+1 global command, configed by make_for -> handles make for note and make in global context
+from active note, configed by make_for -> handles make for itsself and make for any other note
+recpie from a note, configured by make_for -> chose note then same as active note
 
 
 

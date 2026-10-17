@@ -1,8 +1,9 @@
-import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TFile, TFolder } from "obsidian";
+import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import PTPlugin from "../main";
-import { Recipe as Recipe, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
-import { ReservedVariableName, TemplateVariable, getVariableValues } from "../variables";
+import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
+import { ReservedVariableName, TemplateVariable, getRelativePath, getVariableValues } from "../variables";
 import { getRecipeTemplate } from "../templates";
+import { FilteredOpenerMissingNotice } from "src/notice";
 
 type NoteDestination = {
   destinationFolder:string,
@@ -51,16 +52,82 @@ export async function choseRecipe(recipes:Recipe[]):Promise<Recipe> {
   })
 }
 
+async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstractFile> {
+  
+  const targetNoteSet = recipe.newNoteProperties.make_for;
+
+  // Target is global
+  if (recipe.newNoteProperties.make_for?.vault_root)
+    return plugin.app.vault.getRoot();
+
+  
+  // Target note is the source note itsself
+  if ( targetNoteSet === null ){
+
+    const recipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
+    if ( recipeSource === null )
+      throw new Error("Error: Recipe target does not exist");
+
+    return recipeSource;
+  }
+
+  
+  // Target note is a set of notes
+  if ( typeof targetNoteSet === "object" ){
+    
+    const recipeParentPath = recipe.sourceNotePath?.split("/").slice(0, -1).join("/") ?? "/";
+    const abstractRecipeParent = plugin.app.vault.getAbstractFileByPath( recipeParentPath );
+    if ( ! abstractRecipeParent )
+      throw new Error("Error: Recipe source doesn't exist anymore. Please reload your recipes.");
+
+
+    const filteredOpener = (plugin.app as any).plugins.plugins["filtered-opener"];
+    if ( ! filteredOpener )
+      throw new FilteredOpenerMissingNotice();
+
+    const selectedNote: TFile = await filteredOpener.api_getNote({
+      name: targetNoteSet.filter_set_name,
+      includePathName: getRelativePath( targetNoteSet.include_path_name, recipeParentPath ),
+      excludePathName: getRelativePath( targetNoteSet.exclude_path_name, recipeParentPath ),
+      includeNoteName: targetNoteSet.include_note_name,
+      excludeNoteName: targetNoteSet.exclude_note_name,
+      includeTags: targetNoteSet.include_tags,
+      excludeTags: targetNoteSet.exclude_tags,
+    });
+
+    if (!(selectedNote instanceof TFile))
+      throw new Error(`Error: Filtered Opener plugin did not return a target note`);
+
+    return selectedNote;
+  }
+
+  throw new Error(`Error: Failed to resolve target note`);
+}
 
 export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
   // console.log("Making recipe:", recipe);
 
   let variablesToGather = recipe.newNoteProperties.variables;
 
-  const abstractRecipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
-  if ( ! abstractRecipeSource ){
-    new Notice("Error: Recipe source doesn't exist anymore. Please reload this recipe.");
-    return;
+  const recipeTargetAbstract = await getRecipeTarget(plugin, recipe);
+
+  // If making note for another note
+  if ( recipeTargetAbstract.path !== recipe.sourceNotePath ){
+    if ( ! (recipeTargetAbstract instanceof TFile) ){
+      throw new Error(`Error: Tried to make a global recipe without make_for: vault_root`);
+    }
+
+    const recipesFromTargetNote = await getRecipesFromTFile(plugin.app, recipeTargetAbstract);
+    
+    const matchingRecipeFromTarget = recipesFromTargetNote.find(r => r.name === recipe.name);
+
+    // Add recipe overrides from target note
+    if ( matchingRecipeFromTarget ){
+      recipe = namedObjectDeepMerge(recipe, matchingRecipeFromTarget)
+    }
+
+    // chroot to target note
+    recipe.sourceNotePath = recipeTargetAbstract.path;
   }
 
   // If templates configured

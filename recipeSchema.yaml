@@ -10,6 +10,16 @@ recipes:
     with_name: "text ({{recipe_name}})"
     in_folder: "text (./)"
     replaces_selection_with: "text ([[{{with_name}}]])"
+    make_for: # filter_set_name (the note the recipe is in)
+      vault_root: true|false (false)
+      filter_set_name: "text"
+      include_path_name: "text"
+      exclude_path_name: "text"
+      include_note_name: "text"
+      exclude_note_name: "text"
+      include_tags: "text"
+      exclude_tags: "text"
+      note_output_format: "path|name (path)"
     with_templates: 
       - called: "!text"
         hidden: "true|false (false)"

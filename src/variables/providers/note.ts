@@ -2,6 +2,17 @@ import { App, Notice, TFile } from "obsidian";
 import { getRelativePath, TemplateVariable } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
+export const DEFAULT_VARIABLE_VALUES_NOTE : TemplateVariableVariables_Note = {
+  filter_set_name: "",
+  include_path_name: "",
+  exclude_path_name: "",
+  include_note_name: "",
+  exclude_note_name: "",
+  include_tags: "",
+  exclude_tags: "",
+  note_output_format: "",
+}
+
 export type TemplateVariableVariables_Note = {
   filter_set_name: string,
   include_path_name: string,

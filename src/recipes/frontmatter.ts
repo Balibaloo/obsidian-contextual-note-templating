@@ -59,6 +59,20 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
     output_folder_path: fm.in_folder,
     variables: getVariablesFromFM(app,fm),
     selection_replace_template: fm.replaces_selection_with,
+    make_for: typeof fm?.make_for === 'string' 
+      ? { 
+        ...DEFAULT_VARIABLE_VALUES_NOTE,
+        filter_set_name: fm.make_for,
+        vault_root: false,
+      } 
+      : fm?.make_for === null || fm?.make_for === undefined
+        ? null
+        : {
+          ...parseNoteVariableFrontmatter(app, fm.make_for),
+          vault_root: typeof fm.make_for.vault_root === "undefined" ? undefined :
+            typeof fm.make_for.vault_root === "boolean" ? fm.make_for.vault_root :
+            Boolean(fm.make_for.vault_root?.[0]?.toUpperCase() === "T"),
+          },
   }
 }
 
@@ -136,7 +150,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
 }
 
 
-export function resolvePathRelativeToAbstractFile(path: string | void, projectFile: TAbstractFile): string | void {
+export function resolvePathRelativeToAbstractFile(path: string | void, projectFile: TAbstractFile | TFile | TFolder): string | void {
   if (!path)
     return;
 
@@ -208,7 +222,7 @@ function validateFmSchema( fm:FrontMatterCache, schema:FrontMatterCache, name:st
 
   // Catch missing required keys
   const unusedKeys = exampleKeys.filter( k => ( ! Object.keys(fm).contains(k)) || (fm[k] === null || fm[k] === undefined))
-  const missingRequiredKeys = unusedKeys.filter(k => schema[k].includes("!"))
+  const missingRequiredKeys = unusedKeys.filter(k => schema[k].includes?.("!"))
   if (missingRequiredKeys.length > 0){
     throw new Error(`${name} is missing required properties: ${missingRequiredKeys.join(", ")}`)
   }
