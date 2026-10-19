@@ -19,7 +19,7 @@ export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe
 }
 
 function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Recipe[] {
-  const newRecipes: Recipe[] = (fm?.recipes || []).map((iFm: any): Recipe => {
+  const newRecipes: Recipe[] = (fm?.note_recipes || []).map((iFm: any): Recipe => {
     fmValidateRecipe( iFm );
     return {
       name: iFm.make_a,
@@ -119,7 +119,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
     visited = visited || new Array<string>();
 
     // Resolve note import contents
-    const importPathsFM: string[] | string[][] = [fm.recipes_imported_from || []];
+    const importPathsFM: string[] | string[][] = [fm.note_recipes_import_from || []];
     const importsPaths: string[] = importPathsFM.flat();
 
     let fmImports = {}
@@ -191,7 +191,7 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
 };
 
 function fmValidateRecipe( fm:FrontMatterCache ){
-  const exampleRecipe = recipeSchema["recipes"]?.[0];
+  const exampleRecipe = recipeSchema["note_recipes"]?.[0];
   if (!exampleRecipe){
     throw new Error("Failed to get schema for recipe")
   }
@@ -200,7 +200,7 @@ function fmValidateRecipe( fm:FrontMatterCache ){
 }
 
 function fmValidateVariation( fm:FrontMatterCache ){
-  const exampleVariation = recipeSchema["recipes"]?.[0]?.["variations"]?.[0];
+  const exampleVariation = recipeSchema["note_recipes"]?.[0]?.["variations"]?.[0];
   if (!exampleVariation){
     throw new Error("Failed to get schema for variation")
   }
@@ -209,7 +209,7 @@ function fmValidateVariation( fm:FrontMatterCache ){
 }
 
 function fmValidatePrompt( fm:FrontMatterCache ){
-  const examplePrompt = recipeSchema["recipes"]?.[0]?.["with_prompts"]?.[0];
+  const examplePrompt = recipeSchema["note_recipes"]?.[0]?.["with_prompts"]?.[0];
   if (!examplePrompt){
     throw new Error("Failed to get schema for prompt");
   }

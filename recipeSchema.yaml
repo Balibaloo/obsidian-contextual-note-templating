@@ -2,8 +2,8 @@
 ## ! means the property is required
 ## (someValue) shows the default value if no value is specified
 
-recipes_imported_from: "'text'|['text']"
-recipes:
+note_recipes_import_from: "'text'|['text']"
+note_recipes:
   - make_a: "!text"
     hidden: "true|false (false)"
     disabled: "true|false (false)"
