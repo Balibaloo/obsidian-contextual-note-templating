@@ -9,6 +9,7 @@ export enum ReservedPromptName {
   with_name = "with_name",
   in_folder = "in_folder",
   replaces_selection_with = "replaces_selection_with",
+  current_prompt_name = "current_prompt_name",
 }
 
 export type Prompt = {
@@ -18,10 +19,10 @@ export type Prompt = {
   hidden: boolean,
   required?: boolean,
   use_selection?: boolean,
-  initial?: string,
-  placeholder?: string,
-  prompt?: string,
-  description?: string,
+  initial: string,
+  placeholder: string,
+  prompt: string,
+  description: string,
 } & PromptVariables
 
 function getRelativePath( path:string|null|undefined, relativeRootPath:string|null|undefined ): string|undefined {

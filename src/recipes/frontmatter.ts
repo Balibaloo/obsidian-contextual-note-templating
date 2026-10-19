@@ -99,10 +99,10 @@ function getPromptsFromFM(app: App, fm: FrontMatterCache) {
       use_selection: typeof v?.uses_selection === "undefined" || v?.uses_selection === "" ? true :
         typeof v?.uses_selection === "boolean" ? v?.uses_selection :
           Boolean(v?.uses_selection?.[0]?.toUpperCase() === "T"),
-      initial: v.is_initially,
-      placeholder: v.hinted_as,
-      prompt: v.that_prompts,
-      description: v.described_as,
+      initial: v.is_initially ?? "",
+      placeholder: v.hinted_as ?? "",
+      prompt: v.that_prompts ?? "{{current_prompt_name}} for {{recipe_name}}",
+      description: v.described_as ?? "Please enter the {{current_prompt_name}}",
     }
 
     return Object.assign(basePrompt, variableProviderVariableParsers[type](app,v))

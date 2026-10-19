@@ -1,6 +1,7 @@
 // https://github.com/chhoumann/quickadd/blob/master/src/gui/GenericInputPrompt/GenericInputPrompt.ts#L24
 import { App, ButtonComponent, Modal, Notice, TextComponent } from "obsidian";
-import { Prompt } from ".";
+import { Prompt, ReservedPromptName } from ".";
+import { getPromptsInsertedText } from "src/recipes";
 
 
 export class GenericInputPrompt extends Modal {
@@ -22,12 +23,16 @@ export class GenericInputPrompt extends Modal {
     validator?: (text:string) => boolean,
     validationErrorMessage?: string,
 	): Promise<string> {
+		const currentPromptValues = {
+			[ReservedPromptName.current_prompt_name]: prompt.name,
+		}
+
 		const newPromptModal = new GenericInputPrompt(
 			app,
-			prompt.prompt || prompt.name,
-			prompt.description,
-			prompt.placeholder,
-			prompt.initial,
+			getPromptsInsertedText(prompt.prompt, currentPromptValues),
+			getPromptsInsertedText(prompt.description, currentPromptValues),
+			getPromptsInsertedText(prompt.placeholder, currentPromptValues),
+			getPromptsInsertedText(prompt.initial, currentPromptValues),
 			prompt.required,
       validator,
       validationErrorMessage,
