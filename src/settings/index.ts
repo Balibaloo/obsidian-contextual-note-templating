@@ -3,7 +3,7 @@ import { Recipe } from "../recipes";
 import { DEFAULT_SETTINGS, PTSettingTab } from "./settings";
 
 export interface PTSettings {
-	globalRecipesNotePath: string;
+	commonRecipesNotePath: string;
 	pluginConfigured: boolean;
 	recipes: Recipe[];
 	recipeNotesFilterSetName: string;

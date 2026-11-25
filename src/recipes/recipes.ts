@@ -56,7 +56,7 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
   
   const targetNoteSet = recipe.newNoteProperties.make_for;
 
-  // Target is global
+  // Target is global/vault
   if (recipe.newNoteProperties.make_for?.vault_root)
     return plugin.app.vault.getRoot();
 
@@ -101,7 +101,7 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
     return selectedNote;
   }
 
-  throw new Error(`Error: Failed to resolve target note`);
+  throw new Error(`Error: Failed to resolve recipe target`);
 }
 
 export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
@@ -113,8 +113,9 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
 
   // If making note for another note
   if ( recipeTargetAbstract.path !== recipe.sourceNotePath ){
-    if ( ! (recipeTargetAbstract instanceof TFile) ){
+    if ( recipeTargetAbstract instanceof TFolder ){
       throw new Error(`Error: Tried to make a global recipe without make_for: vault_root`);
+      // if make_for: vault_root is set both recipe source and recipe target will be the root
     }
 
     const recipesFromTargetNote = await getRecipesFromTFile(plugin.app, recipeTargetAbstract);

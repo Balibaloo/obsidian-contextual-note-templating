@@ -5,7 +5,7 @@ import { FilteredOpenerMissingNotice } from "src/notice";
 
 
 export const DEFAULT_SETTINGS: PTSettings = {
-  globalRecipesNotePath: '',
+  commonRecipesNotePath: '',
   pluginConfigured: false,
   recipes: [],
   recipeNotesFilterSetName: "",
@@ -29,15 +29,15 @@ export class PTSettingTab extends PluginSettingTab {
     containerEl.empty();
 
     new Setting(containerEl)
-      .setName('Global recipes note path')
-      .setDesc(fragWithHTML(`Path to the note that is used for <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#global-recipes' style="color:var(--interactive-accent-hover)">global recipes</a>`))
+      .setName('Common recipes note path')
+      .setDesc(fragWithHTML(`Path to the note that holds your <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#common-recipes' style="color:var(--interactive-accent-hover)">common recipes</a>`))
       .addText(text => 
         
         text.setPlaceholder('Path')
-        .setValue(this.plugin.settings.globalRecipesNotePath)
+        .setValue(this.plugin.settings.commonRecipesNotePath)
         .onChange(async (value) => {
           value = normalizePath(value);
-          this.plugin.settings.globalRecipesNotePath = value + (!value.endsWith(".md") ? ".md" : "");
+          this.plugin.settings.commonRecipesNotePath = value + (!value.endsWith(".md") ? ".md" : "");
           await this.plugin.saveSettings();
         })
 

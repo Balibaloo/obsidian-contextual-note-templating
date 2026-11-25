@@ -26,7 +26,7 @@ Input values, use a template, put the note where it needs to go.
 
 - <details><summary><strong>Workflow Optimizations</strong></summary>
 
-  - [Global recipes](#global-recipes)
+  - [Common recipes](#common-recipes)
     - [Hotkeys for recipes](#hotkeys-for-recipes)
   - [Use selected text to populate prompts](#use-selected-text-to-populate-prompts)
   - [Create multiple notes at a time](#create-multiple-notes-at-a-time)
@@ -344,29 +344,29 @@ These properties also support [using prompt values](#using-the-prompt-value-in-a
 
 # Workflow optimisations
 
-## Global recipes
+## Common recipes
 If you have a recipe that you want to re-use throuhgout your vault it is possible<br>
 to define your recipe once
 
 <howto>
-To make recipes available globally,
-place the recipes in a note, then set that note as the "global recipes note" in the plugin settings.<br>
+To make recipes available commonly,
+place the recipes in a note, then set that note as the "common recipes note" in the plugin settings.<br>
 </howto>
 
-The recipes in the global recipes note are available everywhere as they are [imported](#import-recipes-from-other-notes) by all notes.<br>
+The recipes in the common recipes note are available everywhere as they are [imported](#import-recipes-from-other-notes) by all notes.<br>
 
-Global recipes are imported first meaning that **all other recipes will override the global recipes**.<br>
+Common recipes are imported first meaning that **all other recipes will override the common recipes**.<br>
 
 
 
 but also you can do recipe for note, chose recipe first then note, and merge with local recipe
 
-To create a note with a global recipe use one of the following commands:
-- `Create note with global recipe`, `Create global {{recipe_name}}`
+To create a note with a common recipe use one of the following commands:
+- `Create note with common recipe`, `Create common {{recipe_name}}`
 - `Create {{recipe_name}} for note`
 
 
-This will also [create commands for each global recipe](#list-of-available-commands-to-create-notes).
+This will also [create commands for each common recipe](#list-of-available-commands-to-create-notes).
 
 which allows WORKFLOW
 
@@ -384,7 +384,7 @@ See below the full list of available commands
 ### List of available commands to create notes
 
 There are two categories of commands to create notes:<br>
-Local recipe commands and Global recipe commands.
+Local recipe commands and Common recipe commands.
 
 #### Local recipe commands
 Local recipes are normal recipes.<br>
@@ -395,17 +395,17 @@ Local recipes can be used with:
 - <code>Create note with recipe from <strong>a note</strong></code>
   - Lets you chose a starting note from your valut and then does the same as <code>Create note with recipe from <strong>active note</strong></code>.
 
-#### Global recipe commands
-Global recipes are different to local notes because they<br>
+#### Common recipe commands
+Common recipes are different to local notes because they<br>
 ARE [available in every note](#make-a-recipe-available-in-all-notes)<br>
-and so have additional global commands
+and so have additional common commands
 
-Global recipes can be used with the same commands as [Local recipes](#local-recipe-commands)
+Common recipes can be used with the same commands as [Local recipes](#local-recipe-commands)
 But also have additional commands:
-  - <code>Create note with global recipe</code>
-    - Asks you to chose a [global recipe](#make-a-recipe-available-in-all-notes) to create  
-  - each global recipe
-    - <code>Create global XYZ</code>
+  - <code>Create note with common recipe</code>
+    - Asks you to chose a [common recipe](#make-a-recipe-available-in-all-notes) to create  
+  - each common recipe
+    - <code>Create common XYZ</code>
     - <code>Create XYZ for note</code>
 
 <!-- running recipes reloads commands, reload only required when you want to run the command straight away-->
@@ -454,7 +454,7 @@ add flow
 
 
 ## Hiding elements
-Hiding elements is useful because they will be hidden from view but are still able to be [imported](#import-recipes-from-other-notes) and un-hidden. (or using [global recipes](#make-a-recipe-available-globally))
+Hiding elements is useful because they will be hidden from view but are still able to be [imported](#import-recipes-from-other-notes) and un-hidden. (or using [common recipes](#make-a-recipe-available-commonly))
 
 You can hide [recipes](#recipes), [variations](#variations) and [Prompts](#prompts) by adding `hidden: true`.
 

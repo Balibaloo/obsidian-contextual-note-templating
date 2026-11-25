@@ -32,10 +32,10 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
-					await this.reloadGlobalRecipes();
+					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
-					const noteRecipesWithGlobalRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
-					const chosenRecipes = await choseRecipe( noteRecipesWithGlobalRecipes );
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const chosenRecipes = await choseRecipe( noteRecipesWithCommonRecipes );
 					if ( ! chosenRecipes )
 						return;
 					
@@ -47,17 +47,17 @@ export default class PTPlugin extends Plugin {
 		});
 
 		this.addCommand({ id: 'reload-global-intents',
-			name: 'Reload global recipes',
+			name: 'Reload common recipes',
 			callback: async () => {
 				try {
-					const globalRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.globalRecipesNotePath);
-					if (!(globalRecipesNote instanceof TFile)) {
-						new Notice(`Error: Please configure the note containing global recipes for the ${this.manifest.name} plugin`);
+					const commonRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.commonRecipesNotePath);
+					if (!(commonRecipesNote instanceof TFile)) {
+						new Notice(`Error: Please configure the note containing common recipes for the ${this.manifest.name} plugin`);
 						this.settings.pluginConfigured = false;
 						return this.saveSettings();
 					}
 
-					this.reloadGlobalRecipes();
+					this.reloadCommonRecipes();
 					new Notice(`Success: Loaded ${this.settings.recipes.length} recipes`);
 
 				} catch (e) {
@@ -67,9 +67,9 @@ export default class PTPlugin extends Plugin {
 		});		
 
 		this.addCommand({ id: 'run-global-intent',
-			name: 'Create note with global recipe',
+			name: 'Create note with common recipe',
 			callback: async () => {
-				await this.reloadGlobalRecipes();
+				await this.reloadCommonRecipes();
 
 				const chosenRecipe = await choseRecipe(this.settings.recipes);
 				if ( ! chosenRecipe )
@@ -97,10 +97,10 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
-					await this.reloadGlobalRecipes();
+					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
-					const noteRecipesWithGlobalRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
-					const chosenRecipe = await choseRecipe( noteRecipesWithGlobalRecipes );
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const chosenRecipe = await choseRecipe( noteRecipesWithCommonRecipes );
 					if ( ! chosenRecipe )
 						return;
 					
@@ -129,10 +129,10 @@ export default class PTPlugin extends Plugin {
 				}
 
 				try {
-					await this.reloadGlobalRecipes();
+					await this.reloadCommonRecipes();
 					const refreshedRecipe = this.settings.recipes.find(r => r.name === recipe.name);
 					if ( ! refreshedRecipe){
-						return new Notice("Error: This recipe no longer exists in the global recipes note");
+						return new Notice("Error: This recipe no longer exists in the common recipes note");
 					}
 
 					
@@ -151,14 +151,14 @@ export default class PTPlugin extends Plugin {
 
 	}
 
-	async reloadGlobalRecipes() {
-		const globalRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.globalRecipesNotePath);
-		if (!(globalRecipesNote instanceof TFile))
+	async reloadCommonRecipes() {
+		const commonRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.commonRecipesNotePath);
+		if (!(commonRecipesNote instanceof TFile))
 			return;
 
 
-		// console.log("Loading global recipes from", globalRecipesNote);
-		this.settings.recipes = await getRecipesFromTFile(this.app, globalRecipesNote);
+		// console.log("Loading common recipes from", commonRecipesNote);
+		this.settings.recipes = await getRecipesFromTFile(this.app, commonRecipesNote);
 		this.settings.recipes.forEach(i => {
 			i.sourceNotePath = this.app.vault.getRoot().path
 		})
@@ -171,7 +171,13 @@ export default class PTPlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const loaded = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+
+		if ( ! loaded.commonRecipesNotePath ){
+			loaded.commonRecipesNotePath = loaded.globalRecipesNotePath;
+		}
+
+		this.settings = loaded; 
 	}
 
 	async saveSettings() {
