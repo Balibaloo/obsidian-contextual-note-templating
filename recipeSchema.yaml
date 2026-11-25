@@ -11,16 +11,15 @@ note_recipes:
     in_folder: "text (./)"
     with_template: "text"
     replaces_selection_with: "text ([[{{with_name}}]])"
-    make_for: # filter_set_name (the note the recipe is in)
+    make_for: # note_filter_set_name (the note the recipe is in)
       vault_root: true|false (false)
-      filter_set_name: "text"
+      note_filter_set_name: "text"
       include_path_name: "text"
       exclude_path_name: "text"
       include_note_name: "text"
       exclude_note_name: "text"
       include_tags: "text"
       exclude_tags: "text"
-      note_output_format: "path|name (path)"
     variations: 
       - called: "!text"
         hidden: "true|false (false)"
@@ -62,6 +61,7 @@ note_recipes:
         exclude_path_name: "text"
 
         ## Note only
+        note_filter_set_name: "text"
         include_note_name: "text"
         exclude_note_name: "text"
         include_tags: "text"
@@ -69,6 +69,7 @@ note_recipes:
         note_output_format: "path|name (path)"
 
         ## Folder only
+        folder_filter_set_name: "text"
         include_folder_name: "text"
         exclude_folder_name: "text"
         in_folder: "text (/)"
