@@ -121,13 +121,6 @@ export default class PTPlugin extends Plugin {
 		this.addCommand({ id: `create-${normalizedRecipeName}`,
 			name: `Create ${recipe.name}`,
 			callback: async () => {
-				const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
-				if (!filteredOpener) {
-					new FilteredOpenerMissingNotice();
-					console.error("Error running note recipe, Filtered Opener plugin not found");
-					return;
-				}
-
 				try {
 					await this.reloadCommonRecipes();
 					const refreshedRecipe = this.settings.recipes.find(r => r.name === recipe.name);
