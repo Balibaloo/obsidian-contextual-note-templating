@@ -18,11 +18,11 @@ export const parseNaturalDatePromptFrontmatter = (app: App, fm: any) => {
   }
   
   if (datePrompt.after && !NLDates.parseDate(datePrompt.after).moment.isValid()){
-    throw new Error(`Error: Recipe prompt ${fm.name}, date after property, ${datePrompt.after} is not a valid natural language date.`);
+    throw new Error(`Error: Recipe prompt ${fm.called}, date after property, ${datePrompt.after} is not a valid natural language date.`);
   };
 
   if (datePrompt.before && !NLDates.parseDate(datePrompt.before).moment.isValid()){
-    throw new Error(`Error: Recipe prompt ${fm.name}, date before property, ${datePrompt.before} is not a valid natural language date.`);
+    throw new Error(`Error: Recipe prompt ${fm.called}, date before property, ${datePrompt.before} is not a valid natural language date.`);
   };
 
   return datePrompt;
