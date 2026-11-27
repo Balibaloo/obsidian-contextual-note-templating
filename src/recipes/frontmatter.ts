@@ -163,6 +163,11 @@ export function resolvePathRelativeToAbstractFile(path: string | void, projectFi
   return newNoteFolderPath;
 }
 
+// To be able to merge multiple types of named objects
+function getNamedItemName( item: any ): string | undefined {
+  return item?.name ?? item?.make_a ?? item?.called;
+}
+
 // https://stackoverflow.com/questions/27936772/how-to-deep-merge-instead-of-shallow-merge
 export function namedObjectDeepMerge(obj1: any, obj2: any) {
   const clone1 = structuredClone(obj1);
@@ -171,7 +176,8 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
   if (clone2 instanceof Array && clone1 instanceof Array) {
     // merge same name items, push new items 
     clone2.forEach((item: any) => {
-      const sharedIndex = clone1.findIndex((v: any) => ( v.name === item.name ) && v.name && item.name);
+      const itemName = getNamedItemName(item);
+      const sharedIndex = clone1.findIndex((v: any) => itemName && getNamedItemName(v) === itemName);
       if (sharedIndex === -1)
         return clone1.push(item);
 
