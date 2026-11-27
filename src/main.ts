@@ -10,7 +10,16 @@ import {
 } from './recipes';
 
 
-const NOTICE_TIMEOUT = 10_000;	
+const NOTICE_TIMEOUT = 10_000;
+
+function showError( e: unknown ) {
+	// Skip if error is empty or already a notice
+	if ( ! e || e instanceof Notice )
+		return;
+
+	const message = e instanceof Error ? e.message : String(e);
+	new Notice( message.startsWith("Error") ? message : `Error: ${message}`, NOTICE_TIMEOUT );
+}
 
 export default class PTPlugin extends Plugin {
 	settings: PTSettings;
@@ -39,9 +48,9 @@ export default class PTPlugin extends Plugin {
 					if ( ! chosenRecipes )
 						return;
 					
-					makeRecipe(this, chosenRecipes);
+					await makeRecipe(this, chosenRecipes);
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		});
@@ -57,11 +66,11 @@ export default class PTPlugin extends Plugin {
 						return this.saveSettings();
 					}
 
-					this.reloadCommonRecipes();
+					await this.reloadCommonRecipes();
 					new Notice(`Success: Loaded ${this.settings.recipes.length} recipes`);
 
 				} catch (e) {
-					new Notice(e, NOTICE_TIMEOUT);
+					showError(e);
 				}
 			}
 		});		
@@ -69,13 +78,17 @@ export default class PTPlugin extends Plugin {
 		this.addCommand({ id: 'run-global-intent',
 			name: 'Create note with common recipe',
 			callback: async () => {
-				await this.reloadCommonRecipes();
+				try {
+					await this.reloadCommonRecipes();
 
-				const chosenRecipe = await choseRecipe(this.settings.recipes);
-				if ( ! chosenRecipe )
-					return;
-				
-				makeRecipe(this, chosenRecipe);
+					const chosenRecipe = await choseRecipe(this.settings.recipes);
+					if ( ! chosenRecipe )
+						return;
+
+					await makeRecipe(this, chosenRecipe);
+				} catch (e) {
+					return showError(e);
+				}
 			}
 		});
 
@@ -104,9 +117,9 @@ export default class PTPlugin extends Plugin {
 					if ( ! chosenRecipe )
 						return;
 					
-					makeRecipe(this, chosenRecipe);
+					await makeRecipe(this, chosenRecipe);
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		});
@@ -130,10 +143,10 @@ export default class PTPlugin extends Plugin {
 
 					
 					
-					makeRecipe(this, refreshedRecipe);
+					await makeRecipe(this, refreshedRecipe);
 
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		})
