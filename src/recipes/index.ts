@@ -1,5 +1,5 @@
 import { TAbstractFile } from "obsidian";
-import { Prompt } from "../prompts";
+import { PartialPrompt } from "../prompts";
 import { Variation } from "../variations";
 import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
 import { choseRecipe, getPromptsInsertedText, makeRecipe } from "./recipes";
@@ -20,7 +20,7 @@ export type hasNewNoteProperties = {
 export type NewNoteProperties = {
 	output_filename: string,
 	output_folder_path: string,
-	prompts: Prompt[],
+	prompts: PartialPrompt[],
 	selection_replace_template?: string,
 	make_for?: PromptVariables_Note & {vault_root: boolean} | null,
 	with_template: string,

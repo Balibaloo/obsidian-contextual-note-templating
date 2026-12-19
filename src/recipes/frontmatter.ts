@@ -5,9 +5,10 @@ import {
 } from "../variations";
 import { 
   getRelativePath,
-  Prompt, 
+  PartialPrompt, 
   PromptType, 
   variableProviderVariableParsers,
+  withoutUnsetProperties,
 } from "../prompts";
 
 // @ts-ignore yaml bundled by esbuild-yaml
@@ -77,36 +78,40 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
   }
 }
 
+// Properties that are not written are left unset, and their defaults are added by withPromptDefaults when the prompt is used.
+// This lets a prompt with the same name in another recipe or variation change only the properties that it writes.
 
-function getPromptsFromFM(app: App, fm: FrontMatterCache) {
-  return (fm?.with_prompts || []).map((v: any): Prompt => {
+function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
+  return (fm?.with_prompts || []).map((v: any): PartialPrompt => {
     fmValidatePrompt( v );
-    const type: PromptType = PromptType[v.of_type as keyof typeof PromptType]
-      || PromptType.text;
 
-    const basePrompt: Prompt = {
+    const basePrompt: PartialPrompt = {
       name: v.called,
-      type: type,
+      type: PromptType[v.of_type as keyof typeof PromptType],
       disabled: typeof v?.disabled === "undefined" ? undefined :
         typeof v?.disabled === "boolean" ? v?.disabled :
         Boolean(v?.disabled?.[0]?.toUpperCase() === "T"),
       hidden: typeof v?.hidden === "undefined" ? undefined :
         typeof v?.hidden === "boolean" ? v?.hidden :
         Boolean(v?.hidden?.[0]?.toUpperCase() === "T"),
-      required: typeof v?.is_required === "undefined" || v?.is_required === "" ? true :
+      required: typeof v?.is_required === "undefined" || v?.is_required === "" ? undefined :
         typeof v?.is_required === "boolean" ? v?.is_required :
           Boolean(v?.is_required?.[0]?.toUpperCase() === "T"),
-      use_selection: typeof v?.uses_selection === "undefined" || v?.uses_selection === "" ? true :
+      use_selection: typeof v?.uses_selection === "undefined" || v?.uses_selection === "" ? undefined :
         typeof v?.uses_selection === "boolean" ? v?.uses_selection :
           Boolean(v?.uses_selection?.[0]?.toUpperCase() === "T"),
-      initial: v.is_initially ?? "",
-      placeholder: v.hinted_as ?? "",
-      prompt: v.that_prompts ?? "{{current_prompt_name}} for {{recipe_name}}",
-      description: v.described_as ?? "Please enter the {{current_prompt_name}}",
+      initial: v.is_initially,
+      placeholder: v.hinted_as,
+      prompt: v.that_prompts,
+      description: v.described_as,
     }
 
-    return Object.assign(basePrompt, variableProviderVariableParsers[type](app,v))
-  }).filter(( tv: Prompt ) => ! tv.disabled )
+    // Get properties of all types because the type can change after merging
+    const typeProperties = Object.values( variableProviderVariableParsers )
+      .map( parseTypeProperties => withoutUnsetProperties( parseTypeProperties(app, v) ));
+
+    return Object.assign(basePrompt, ...typeProperties);
+  }).filter(( tv: PartialPrompt ) => ! tv.disabled )
 }
 
 

@@ -1,7 +1,7 @@
 import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import PTPlugin from "../main";
 import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
-import { ReservedPromptName, Prompt, getRelativePath, getPromptValues } from "../prompts";
+import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
 import { getRecipeVariation } from "../variations";
 import { FilteredOpenerMissingNotice } from "src/notice";
 
@@ -107,8 +107,6 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
 export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
   // console.log("Making recipe:", recipe);
 
-  let promptsToShow = recipe.newNoteProperties.prompts;
-
   const recipeTargetAbstract = await getRecipeTarget(plugin, recipe);
 
   // If making note for another note
@@ -160,7 +158,9 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     templateContents = await plugin.app.vault.cachedRead(templateNote);
   }
 
-  promptsToShow = promptsToShow.filter(v => !v.hidden);
+  const promptsToShow = recipe.newNoteProperties.prompts
+    .map( withPromptDefaults ) // defaults added here to avoid overriding during merging
+    .filter(v => !v.hidden);
 
   const selections:(EditorSelection|null)[] = plugin.app.workspace.activeEditor?.editor?.listSelections() ?? [ null ];
   const creatingMultipleNotes = selections.length > 1;

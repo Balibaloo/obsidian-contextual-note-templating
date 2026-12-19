@@ -1,7 +1,30 @@
 import { App } from "obsidian";
-import { Prompt } from ".";
-import { promptProviderVariableGetters } from "./providers";
+import { PartialPrompt, Prompt } from ".";
+import { PromptType, promptProviderVariableGetters } from "./providers";
 import { getPromptsInsertedText } from "src/recipes";
+
+
+export function withoutUnsetProperties<T extends object>( properties: T ): Partial<T> {
+  return Object.fromEntries(
+    Object.entries( properties ).filter(([ , value ]) =>
+      value !== undefined && value !== null && ! Number.isNaN( value ))
+  ) as Partial<T>;
+}
+
+// Used to fix merging overriding with default values.
+export function withPromptDefaults( prompt: PartialPrompt ): Prompt {
+  const defaults = {
+    type: PromptType.text,
+    required: true,
+    use_selection: true,
+    initial: "",
+    placeholder: "",
+    prompt: "{{current_prompt_name}} for {{recipe_name}}",
+    description: "Please enter the {{current_prompt_name}}",
+  };
+
+  return { ...defaults, ...withoutUnsetProperties( prompt ) } as Prompt;
+}
 
 
 export async function getPromptValues(app: App, prompts: Prompt[], selectionValues: { [key: string]: string }, propertyValues: { [key: string]: string }, sourceNotePath: string) {

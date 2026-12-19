@@ -1,5 +1,5 @@
 
-import { getPromptValues } from "./prompts";
+import { getPromptValues, withPromptDefaults, withoutUnsetProperties } from "./prompts";
 import { PromptType, PromptVariables, promptProviderVariableParsers } from "./providers";
 import { normalizePath } from "obsidian";
 import { join } from "path";
@@ -25,6 +25,9 @@ export type Prompt = {
   description: string,
 } & PromptVariables
 
+export type PartialPrompt = Partial<Prompt> & { name: string }
+
+
 function getRelativePath( path:string|null|undefined, relativeRootPath:string|null|undefined ): string|undefined {
   if ( path === "" || path === null || path === undefined )
     return undefined;
@@ -43,6 +46,8 @@ function getRelativePath( path:string|null|undefined, relativeRootPath:string|nu
 
 export {
   getPromptValues,
+  withPromptDefaults,
+  withoutUnsetProperties,
   PromptType,
   promptProviderVariableParsers as variableProviderVariableParsers, 
   getRelativePath,
