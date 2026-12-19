@@ -75,7 +75,7 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
   // Target note is a set of notes
   if ( typeof targetNoteSet === "object" ){
     
-    const recipeParentPath = recipe.sourceNotePath?.split("/").slice(0, -1).join("/") ?? "/";
+    const recipeParentPath = recipe.sourceNotePath?.split("/").slice(0, -1).join("/") || "/";
     const abstractRecipeParent = plugin.app.vault.getAbstractFileByPath( recipeParentPath );
     if ( ! abstractRecipeParent )
       throw new Error("Error: Recipe source doesn't exist anymore. Please reload your recipes.");
