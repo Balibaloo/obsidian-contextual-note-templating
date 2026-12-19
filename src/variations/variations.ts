@@ -15,7 +15,7 @@ export async function getRecipeVariation(recipe: Recipe): Promise<Variation | nu
 	}
 
 	shownVariations.unshift({
-		name: "Default",
+		name: recipe.name,
 		newNoteProperties: recipe.newNoteProperties,
 		disabled: recipe.disabled,
 		hidden: recipe.hidden,
