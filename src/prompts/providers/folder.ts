@@ -1,11 +1,12 @@
 import { App, Notice, TFolder } from "obsidian";
 import { getRelativePath, Prompt } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
+import { fmIsTrue } from "src/recipes";
 
 export type PromptVariables_Folder = {
   root_folder: string,
   depth: number,
-  include_roots: boolean,
+  include_roots?: boolean,
   filter_set_name: string,
   include_path_name: string,
   exclude_path_name: string,
@@ -17,9 +18,7 @@ export type PromptVariables_Folder = {
 export const parseFolderPromptFrontmatter = (app: App, fm:any) => ({
   root_folder: fm.in_folder,
   depth: fm.at_depth,
-  include_roots: typeof fm?.includes_roots === "undefined" ? undefined :
-    typeof fm?.includes_roots === "boolean" ? fm?.includes_roots :
-      Boolean(fm?.includes_roots?.[0]?.toUpperCase() === "T"),
+  include_roots: fmIsTrue( fm?.includes_roots, null ),
   filter_set_name: fm.filter_set_name ?? fm.folder_filter_set_name,
   include_path_name: fm.include_path_name ?? fm.path_name,
   exclude_path_name: fm.exclude_path_name,

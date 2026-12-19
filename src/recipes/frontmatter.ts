@@ -25,12 +25,8 @@ function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Re
     fmValidateRecipe( iFm );
     return {
       name: iFm.make_a,
-      hidden: typeof iFm?.hidden === "undefined" ? undefined :
-        typeof iFm?.hidden === "boolean" ? iFm?.hidden :
-        Boolean(iFm?.hidden?.[0]?.toUpperCase() === "T"),
-      disabled: typeof iFm?.disabled === "undefined" ? undefined :
-        typeof iFm?.disabled === "boolean" ? iFm?.disabled :
-        Boolean(iFm?.disabled?.[0]?.toUpperCase() === "T"),
+      hidden: fmIsTrue( iFm?.hidden, null ),
+      disabled: fmIsTrue( iFm?.disabled, null ),
       variations: getVariatiosFromFM(app, iFm),
       newNoteProperties: getNewNotePropertiesFromFM(app, iFm),
       sourceNotePath: sourceFile.path,
@@ -44,12 +40,8 @@ function getVariatiosFromFM(app: App, fm: FrontMatterCache): Variation[] {
   return (fm?.variations || []).map((tFm: any): Variation =>
   (fmValidateVariation( tFm ), {
     name: tFm.called,
-    hidden: typeof tFm?.hidden === "undefined" ? undefined :
-      typeof tFm?.hidden === "boolean" ? tFm?.hidden :
-      Boolean(tFm?.hidden?.[0]?.toUpperCase() === "T"),
-    disabled: typeof tFm?.disabled === "undefined" ? undefined :
-      typeof tFm?.disabled === "boolean" ? tFm?.disabled :
-      Boolean(tFm?.disabled?.[0]?.toUpperCase() === "T"),
+    hidden: fmIsTrue( tFm?.hidden, null ),
+    disabled: fmIsTrue( tFm?.disabled, null ),
     newNoteProperties: getNewNotePropertiesFromFM(app, tFm),
   })
   ).filter(( t: Variation ) => ! t.disabled );
@@ -72,9 +64,7 @@ function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProp
         ? null
         : {
           ...parseNotePromptFrontmatter(app, fm.make_for),
-          vault_root: typeof fm.make_for.vault_root === "undefined" ? undefined :
-            typeof fm.make_for.vault_root === "boolean" ? fm.make_for.vault_root :
-            Boolean(fm.make_for.vault_root?.[0]?.toUpperCase() === "T"),
+          vault_root: fmIsTrue( fm.make_for.vault_root, null ),
           },
   }
 }
@@ -89,18 +79,10 @@ function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
     const basePrompt: PartialPrompt = {
       name: v.called,
       type: PromptType[v.of_type as keyof typeof PromptType],
-      disabled: typeof v?.disabled === "undefined" ? undefined :
-        typeof v?.disabled === "boolean" ? v?.disabled :
-        Boolean(v?.disabled?.[0]?.toUpperCase() === "T"),
-      hidden: typeof v?.hidden === "undefined" ? undefined :
-        typeof v?.hidden === "boolean" ? v?.hidden :
-        Boolean(v?.hidden?.[0]?.toUpperCase() === "T"),
-      required: typeof v?.is_required === "undefined" || v?.is_required === "" ? undefined :
-        typeof v?.is_required === "boolean" ? v?.is_required :
-          Boolean(v?.is_required?.[0]?.toUpperCase() === "T"),
-      use_selection: typeof v?.uses_selection === "undefined" || v?.uses_selection === "" ? undefined :
-        typeof v?.uses_selection === "boolean" ? v?.uses_selection :
-          Boolean(v?.uses_selection?.[0]?.toUpperCase() === "T"),
+      disabled: fmIsTrue( v?.disabled, null ),
+      hidden: fmIsTrue( v?.hidden, null ),
+      required: fmIsTrue( v?.is_required, null ),
+      use_selection: fmIsTrue( v?.uses_selection, null ),
       initial: v.is_initially,
       placeholder: v.hinted_as,
       prompt: v.that_prompts,
@@ -198,8 +180,11 @@ function withoutDisabledItems<T = disablalble | disablalble[] >( value: T ): T {
   return value;
 }
 
-// Frontmatter booleans can be written as true/false or as text
-function fmIsTrue( value: any ): boolean {
+// Handle all the possible truthy/falsy types in FM
+export function fmIsTrue( value: any, defaultValue: boolean | null = false ): boolean | undefined {
+  if ( value === undefined || value === null || value === "" )
+    return defaultValue ?? undefined;
+
   return typeof value === "boolean" ? value : value?.[0]?.toUpperCase?.() === "T";
 }
 
