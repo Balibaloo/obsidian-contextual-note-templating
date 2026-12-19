@@ -26,11 +26,11 @@ export type PromptVariables_Note = {
 
 export const parseNotePromptFrontmatter = (app: App, fm:any) : PromptVariables_Note => ({
   filter_set_name: fm.filter_set_name ?? fm.note_filter_set_name,
-  include_path_name: fm.include_path_name,
+  include_path_name: fm.include_path_name ?? fm.path_name,
   exclude_path_name: fm.exclude_path_name,
-  include_note_name: fm.include_note_name,
+  include_note_name: fm.include_note_name ?? fm.note_name,
   exclude_note_name: fm.exclude_note_name,
-  include_tags: fm.include_tags,
+  include_tags: fm.include_tags ?? fm.tags,
   exclude_tags: fm.exclude_tags,
   note_output_format: fm.note_output_format,
 })

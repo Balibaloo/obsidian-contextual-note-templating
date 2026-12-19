@@ -21,9 +21,9 @@ export const parseFolderPromptFrontmatter = (app: App, fm:any) => ({
     typeof fm?.includes_roots === "boolean" ? fm?.includes_roots :
       Boolean(fm?.includes_roots?.[0]?.toUpperCase() === "T"),
   filter_set_name: fm.filter_set_name ?? fm.folder_filter_set_name,
-  include_path_name: fm.include_path_name,
+  include_path_name: fm.include_path_name ?? fm.path_name,
   exclude_path_name: fm.exclude_path_name,
-  include_folder_name: fm.include_folder_name,
+  include_folder_name: fm.include_folder_name ?? fm.folder_name,
   exclude_folder_name: fm.exclude_folder_name,
   folder_output_format: fm.folder_output_format,
 })
