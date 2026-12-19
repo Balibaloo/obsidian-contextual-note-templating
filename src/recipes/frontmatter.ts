@@ -5,6 +5,7 @@ import {
 } from "../variations";
 import { 
   getRelativePath,
+  Prompt,
   PartialPrompt, 
   PromptType, 
   variableProviderVariableParsers,
@@ -119,7 +120,12 @@ function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
 async function getFrontmatter(app: App, note: TFile, visited: string[]| null = null): Promise<FrontMatterCache> {
   return new Promise(async (resolve, reject) => {
     
-    const fm = app.metadataCache.getFileCache(note)?.frontmatter || {};
+    const fullNoteFm = app.metadataCache.getFileCache(note)?.frontmatter || {};
+
+    // Remove disabled items
+    const fm = fullNoteFm.note_recipes !== undefined 
+      ? { ...fullNoteFm, note_recipes: withoutDisabledItems( fullNoteFm.note_recipes ) }
+      : fullNoteFm;
     
     visited = visited || new Array<string>();
 
@@ -171,6 +177,30 @@ export function resolvePathRelativeToAbstractFile(path: string | void, projectFi
 // To be able to merge multiple types of named objects
 function getNamedItemName( item: any ): string | undefined {
   return item?.name ?? item?.make_a ?? item?.called;
+}
+
+// Removes disabled recipes, variations and prompts from frontmatter
+type disablalble = Recipe | Variation | Prompt;
+function withoutDisabledItems<T = disablalble | disablalble[] >( value: T ): T {
+
+  if ( value instanceof Array ) {
+    return value
+      .filter( item => ! fmIsTrue( item?.disabled ))
+      .map( withoutDisabledItems ) as unknown as T;
+  }
+
+  if ( value instanceof Object) {
+    return Object.fromEntries(
+      Object.entries( value ).map(([ key, v ]) => [ key, withoutDisabledItems( v ) ])
+    ) as T;
+  }
+
+  return value;
+}
+
+// Frontmatter booleans can be written as true/false or as text
+function fmIsTrue( value: any ): boolean {
+  return typeof value === "boolean" ? value : value?.[0]?.toUpperCase?.() === "T";
 }
 
 // https://stackoverflow.com/questions/27936772/how-to-deep-merge-instead-of-shallow-merge
