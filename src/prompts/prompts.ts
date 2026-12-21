@@ -11,6 +11,8 @@ export function withoutUnsetProperties<T extends object>( properties: T ): Parti
   ) as Partial<T>;
 }
 
+const capitalised = ( text: string ) => text.charAt(0).toUpperCase() + text.slice(1);
+
 // Used to fix merging overriding with default values.
 export function withPromptDefaults( prompt: PartialPrompt ): Prompt {
   const defaults = {
@@ -19,7 +21,7 @@ export function withPromptDefaults( prompt: PartialPrompt ): Prompt {
     use_selection: true,
     initial: "",
     placeholder: "",
-    prompt: "{{current_prompt_name}} for {{recipe_name}}",
+    prompt: `${ capitalised( prompt.name ) } for {{recipe_name}}`,
     description: "Please enter the {{current_prompt_name}}",
   };
 
