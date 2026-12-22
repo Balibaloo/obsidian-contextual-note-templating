@@ -120,6 +120,11 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
       throw new Error(`Error: Tried to make a global recipe without make_for: vault_root`);
       // if make_for: vault_root is set both recipe source and recipe target will be the root
     }
+    
+    // Should never happen
+    if ( !(recipeTargetAbstract instanceof TFile) ){
+      throw new Error(`Error: Recipe target is not a note`);
+    }
 
     const recipesFromTargetNote = await getRecipesFromTFile(plugin.app, recipeTargetAbstract);
     
