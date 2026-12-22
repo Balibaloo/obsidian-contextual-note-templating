@@ -1,16 +1,17 @@
 import { PaneType } from "obsidian";
-import { Intent } from "../intents";
-import { DEFAULT_SETTINGS, PTSettingTab } from "./config";
+import { Recipe } from "../recipes";
+import { DEFAULT_SETTINGS, PTSettingTab } from "./settings";
 
 export interface PTSettings {
-	globalIntentsNotePath: string;
+	commonRecipesNotePath: string;
 	pluginConfigured: boolean;
-	intents: Intent[];
-	intentNotesFilterSetName: string;
+	recipes: Recipe[];
+	recipeNotesFilterSetName: string;
 	selectionDelimiters: string;
 	showNewNotes: boolean;
 	showNewNotesStyle: PaneType|false;
 	showNewMultiNotes: boolean;
+	lastSeenVersion: string;
 }
 
 export {

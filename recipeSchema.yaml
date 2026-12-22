@@ -1,0 +1,86 @@
+# Schema of recipes frontmatter
+
+## Names
+## a|b means the property can be written as a or as b
+## (x) is a part of the name that can be left out: (of_)type is of_type or type
+## The first spelling, with all of its parts, is the one used in the documentation
+## Capital letters, spaces and hyphens are read as lower case and underscores: With-Name is with_name
+
+## Values
+## The type of a value is text, number, true|false or a list of words to choose from, like path|name
+## ! means the property is required
+## (someValue) is the default value, which is used if no value is specified
+## The plugin reads the types and the defaults from this file, so a default that is only described is written as a comment
+
+note_recipes_import(_from)|note_recipes_imported_from|intents_import(ed_from): "'text'|['text']"
+note_recipes|intents(_to):
+  - make_a|make_an|name: "!text"
+    hidden|is_hidden|hide: "true|false (false)"
+    disabled|is_disabled|disable: "true|false (false)"
+    with_name: "text ({{recipe_name}})"
+    (in_)folder: "text (./)"
+    (with_)template: "text"
+    replace(s)_selection_with|replace(s)_selection_with_templated: "text ([[{{with_name}}]])"
+    make_for: # or the name of a note filter set (the note the recipe is in)
+      vault_root: "true|false (false)"
+      filter_set(_name)|note_filter_set(_name): "text"
+      (include_)path_name: "text"
+      exclude_path_name: "text"
+      (include_)note_name: "text"
+      exclude_note_name: "text"
+      (include_)tag(s): "text"
+      exclude_tag(s): "text"
+    variations|(with_)variation(s)|(with_)templates:
+      - called|named|name: "!text"
+        hidden|is_hidden|hide: "true|false (false)"
+        disabled|is_disabled|disable: "true|false (false)"
+        (with_)template|(at_)path: "text"
+        with_name: "text ({{recipe_name}})"
+        (in_)folder: "text (./)"
+        replace(s)_selection_with|replace(s)_selection_with_templated: "text ([[{{with_name}}]])"
+        (with_)prompt(s)|(with_)variables: ""
+          # See below
+    (with_)prompt(s)|(with_)variables:
+      - called|named|name: "!text"
+        (of_)type: "text|number|natural_date|note|folder (text)"
+        (is_)required: "true|false (true)"
+        (that_)prompt(s): "text ({{current_prompt_name}} for {{recipe_name}})"
+        described_as|description: "text (Please enter the {{current_prompt_name}})"
+        (is_)initial(ly)|default: "text"
+        use(s)_selection: "true|false (true)"
+        hint(ed_as)|placeholder: "text"
+        hidden|is_hidden|hide: "true|false (false)"
+        disabled|is_disabled|disable: "true|false (false)"
+
+        ## Prompt types
+        # Text
+        (matches_)regex: "text"
+
+        # Number
+        (is_)over|min: "number"
+        (is_)under|max: "number"
+
+        # Natural date
+        (is_)after: "text"
+        (is_)before: "text"
+        format|date_format: "text"
+
+        # Note and Folder
+        filter_set(_name)|note_filter_set(_name)|folder_filter_set(_name): "text"
+        (include_)path_name: "text"
+        exclude_path_name: "text"
+
+        ## Note only
+        (include_)note_name: "text"
+        exclude_note_name: "text"
+        (include_)tag(s): "text"
+        exclude_tag(s): "text"
+        note_output_format: "path|name (path)"
+
+        ## Folder only
+        (include_)folder_name: "text"
+        exclude_folder_name: "text"
+        (in_)folder|root_folder: "text" # default: the root folder of the filter set, or the top of the vault (/)
+        (at_)depth: "number" # default: the depth of the filter set, or 1
+        include(s)_roots: "true|false" # default: as set in the filter set, or false
+        folder_output_format: "path|name (path)"

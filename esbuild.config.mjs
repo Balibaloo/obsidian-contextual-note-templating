@@ -12,6 +12,31 @@ if you want to view the source, please visit the github repository of this plugi
 
 const prod = (process.argv[2] === "production");
 
+// Reads recipeSchema.yaml with the plugin's own code before every build,
+// so that a spelling that belongs to two properties, or a type or default that cannot be read, fails the build
+const checkRecipeSchema = {
+	name: "check-recipe-schema",
+	setup(build) {
+		build.onStart(async () => {
+			try {
+				const schemaReader = await esbuild.build({
+					entryPoints: ["src/recipes/schema.ts"],
+					bundle: true,
+					write: false,
+					format: "esm",
+					platform: "node",
+					logLevel: "silent",
+					plugins: [YAMLPlugin()],
+				});
+				const code = Buffer.from(schemaReader.outputFiles[0].text).toString("base64");
+				await import(`data:text/javascript;base64,${code}`);
+			} catch (e) {
+				return { errors: [{ text: e.message }] };
+			}
+		});
+	},
+};
+
 const context = await esbuild.context({
 	banner: {
 		js: banner,
@@ -39,7 +64,7 @@ const context = await esbuild.context({
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	outfile: "main.js",
-	plugins: [YAMLPlugin()]
+	plugins: [checkRecipeSchema, YAMLPlugin()]
 });
 
 if (prod) {

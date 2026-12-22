@@ -1,0 +1,84 @@
+import { App } from "obsidian";
+import { schema } from "src/recipes/schema";
+import { Prompt } from "..";
+import { 
+  PromptVariables_Text, 
+  getTextPromptValue, 
+  parseTextPromptFrontmatter 
+} from "./text";
+import { PromptVariables_Number, 
+  getNumberPromptValue, 
+  parseNumberPromptFrontmatter 
+} from "./number";
+import {
+  PromptVariables_NaturalDate,
+  getNaturalDatePromptValue, 
+  parseNaturalDatePromptFrontmatter
+} from "./natural_date";
+import {
+  PromptVariables_Folder,
+  getFolderPromptValue,
+  parseFolderPromptFrontmatter
+} from "./folder";
+import { 
+  PromptVariables_Note, 
+  getNotePromptValue, 
+  parseNotePromptFrontmatter 
+} from "./note";
+
+export enum PromptType {
+  text = "text",
+  number = "number",
+  natural_date = "natural_date",
+  note = "note",
+  folder = "folder",
+}
+
+// A type that is in only one of the two lists is quietly read as a text prompt
+const typesInCode: string[] = Object.values( PromptType );
+const typesInSchema: string[] = schema.prompt.byCanonicalName.of_type.options;
+const typesInOneList = [
+  ...typesInCode.filter( type => ! typesInSchema.includes( type )),
+  ...typesInSchema.filter( type => ! typesInCode.includes( type )),
+];
+if ( typesInOneList.length > 0 )
+  throw new Error(`The prompt types in PromptType and in (of_)type in recipeSchema.yaml are not the same: ${typesInOneList.join(", ")}`);
+
+export type PromptVariables =
+  | PromptVariables_Text
+  | PromptVariables_Number
+  | PromptVariables_NaturalDate
+  | PromptVariables_Folder;
+
+
+export type PromptVariablesLut = {
+  [T in PromptType]: {
+    [PromptType.text]: PromptVariables_Text,
+    [PromptType.number]: PromptVariables_Number,
+    [PromptType.natural_date]: PromptVariables_NaturalDate,
+    [PromptType.note]: PromptVariables_Note,
+    [PromptType.folder]: PromptVariables_Folder,
+  }[T]
+};
+
+
+export const promptProviderVariableParsers: {
+  [K in keyof PromptVariablesLut]: (app: App, fm: any) => PromptVariablesLut[K];
+} = {
+  [PromptType.text]: parseTextPromptFrontmatter,
+  [PromptType.number]: parseNumberPromptFrontmatter,
+  [PromptType.natural_date]: parseNaturalDatePromptFrontmatter,
+  [PromptType.note]: parseNotePromptFrontmatter,
+  [PromptType.folder]: parseFolderPromptFrontmatter,
+};
+
+export const promptProviderVariableGetters: {
+  [K in keyof PromptVariablesLut]: (app: App, variable: Prompt & PromptVariablesLut[K], value: string, sourceNotePath: string) => Promise<string>;
+} = {
+  [PromptType.text]: getTextPromptValue,
+  [PromptType.number]: getNumberPromptValue,
+  [PromptType.natural_date]: getNaturalDatePromptValue,
+  [PromptType.note]: getNotePromptValue,
+  [PromptType.folder]: getFolderPromptValue,
+};
+

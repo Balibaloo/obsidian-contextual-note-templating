@@ -1,190 +1,155 @@
 import { Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
-import { ReservedVariableName, TemplateVariable, TemplateVariableType } from './variables';
+import { FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
 import { 
-	Intent,
-	getIntentsFromTFile,
+	Recipe,
+	getRecipesFromTFile,
+	getFrontmatterProblem,
 	namedObjectDeepMerge, 
-	choseIntent, 
-	runIntent 
-} from './intents';
+	choseRecipe, 
+	makeRecipe,
+} from './recipes';
 
 
-const DEFAULT_VARIABLES: TemplateVariable[] = [{
-	name: ReservedVariableName.new_note_name,
-	type: TemplateVariableType.text,
-	required: true,
-	use_selection: true,
-	disable: false,
-	prompt: "New note name",
-}]
+const NOTICE_TIMEOUT = 10_000;
 
-const NOTICE_TIMEOUT = 10_000;	
+function showError( e: unknown ) {
+	// Skip if error is empty or already a notice
+	if ( ! e || e instanceof Notice )
+		return;
+
+	const message = e instanceof Error ? e.message : String(e);
+	new Notice( message.startsWith("Error") ? message : `Error: ${message}`, NOTICE_TIMEOUT );
+}
 
 export default class PTPlugin extends Plugin {
 	settings: PTSettings;
 
 	async onload() {
 		await this.loadSettings();
-		this.settings.intents.forEach(i => this.createCommandForIntent(i));
+		this.settings.recipes.forEach(i => this.createCommandForRecipe(i));
 
 		this.addSettingTab(new PTSettingTab(this.app, this));
 
-		this.addCommand({
-			id: 'run-active-note-intent',
-			name: 'Run intent from active note',
+		this.app.workspace.onLayoutReady(() => this.remindAboutNewFeatures());
+
+		this.addCommand({ id: 'run-active-note-intent',
+			name: 'Create note with recipe from active note',
 			callback: async () => {
 				
-				const intentNote = this.app.workspace.getActiveFile()
-				if ( ! intentNote) {
+				const recipeNote = this.app.workspace.getActiveFile()
+				if ( ! recipeNote) {
 					new Notice("Error: No active note");
 					return;
 				}
 
 				try {
-					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
-					noteIntents.forEach(i =>
-						i.newNoteProperties.variables = namedObjectDeepMerge(
-							DEFAULT_VARIABLES,
-							i.newNoteProperties.variables
-						))
-	
-					const chosenIntent = await choseIntent(noteIntents);
-					if (!choseIntent) 
+					await this.reloadCommonRecipes();
+					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const chosenRecipes = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
+					if ( ! chosenRecipes )
 						return;
 					
-					runIntent(this, chosenIntent);
+					await makeRecipe(this, chosenRecipes);
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		});
 
-		this.addCommand({
-			id: 'reload-global-intents',
-			name: 'Reload global intents',
+		this.addCommand({ id: 'reload-global-intents',
+			name: 'Reload common recipes',
 			callback: async () => {
-				const globalIntentsNote = this.app.vault.getAbstractFileByPath(this.settings.globalIntentsNotePath);
-				
-				if (!(globalIntentsNote instanceof TFile)) {
-					new Notice(`Error: Please configure the note containing global intents for the ${this.manifest.name} plugin`);
-					this.settings.pluginConfigured = false;
-					return this.saveSettings();
-				}
-
 				try {
-					// console.log("Loading global intents from", globalIntentsNote);
-					this.settings.intents = await getIntentsFromTFile(this.app, globalIntentsNote);
-					this.settings.intents.forEach(i => {
-						i.newNoteProperties.variables = namedObjectDeepMerge(
-							DEFAULT_VARIABLES,
-							i.newNoteProperties.variables
-						)
-						i.sourceNotePath = this.app.vault.getRoot().path
-					})
-					this.settings.intents.forEach((intent) => {
-						this.createCommandForIntent(intent);
-					});
+					const commonRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.commonRecipesNotePath);
+					if (!(commonRecipesNote instanceof TFile)) {
+						new Notice(`Error: Please configure the note containing common recipes for the ${this.manifest.name} plugin`);
+						this.settings.pluginConfigured = false;
+						return this.saveSettings();
+					}
+
+					await this.reloadCommonRecipes();
+					new Notice(`Success: Loaded ${this.settings.recipes.length} recipes`);
+
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					showError(e);
 				}
-
-
-				// console.log("Loaded intents:", this.settings.intents);
-        new Notice(`Success: Loaded ${this.settings.intents.length} intents`);
-				this.settings.pluginConfigured = true;
-				return this.saveSettings();
 			}
 		});		
 
-		this.addCommand({
-			id: 'run-global-intent',
-			name: 'Run global intent',
+		this.addCommand({ id: 'run-global-intent',
+			name: 'Create note with common recipe',
 			callback: async () => {
-				const chosenIntent = await choseIntent(this.settings.intents);
-				if (!choseIntent) 
-					return;
-				
-				runIntent(this, chosenIntent);
+				try {
+					await this.reloadCommonRecipes();
+
+					const chosenRecipe = await choseRecipe(this.settings.recipes);
+					if ( ! chosenRecipe )
+						return;
+
+					await makeRecipe(this, chosenRecipe);
+				} catch (e) {
+					return showError(e);
+				}
 			}
 		});
 
-		this.addCommand({
-			id: 'run-local-intent',
-			name: 'Run note intent',
+		this.addCommand({ id: 'run-local-intent',
+			name: 'Create note with recipe from a note',
 			callback: async () => {
 				const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
 				if (!filteredOpener) {
-					new Notice("Error: Filtered Opener plugin not found. Please install it from the community plugins tab.");
-					console.error("Error running note intent, Filtered Opener plugin not found");
+					new FilteredOpenerMissingNotice();
+					console.error("Error running note recipe, Filtered Opener plugin not found");
 					return;
 				}
 
-				const intentNote = await filteredOpener.api_getNote(this.settings.intentNotesFilterSetName);
-				if (!(intentNote instanceof TFile)) {
+				const recipeNote = await filteredOpener.api_getNote(this.settings.recipeNotesFilterSetName);
+				if (!(recipeNote instanceof TFile)) {
 					new Notice("Error: Note does not exist");
-					console.error("Error running note intent, note does not exist:", intentNote);
+					console.error("Error running note recipe, note does not exist:", recipeNote);
 					return;
 				}
 
 				try {
-					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
-					noteIntents.forEach(i =>
-						i.newNoteProperties.variables = namedObjectDeepMerge(
-							DEFAULT_VARIABLES,
-							i.newNoteProperties.variables
-						))
-	
-					const chosenIntent = await choseIntent(noteIntents);
-					if (!choseIntent) 
+					await this.reloadCommonRecipes();
+					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const chosenRecipe = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
+					if ( ! chosenRecipe )
 						return;
 					
-					runIntent(this, chosenIntent);
+					await makeRecipe(this, chosenRecipe);
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		});
 
 	}
 
-	createCommandForIntent(intent: Intent) {
-		const normalizedIntentName = intent.name.toLowerCase()
+	createCommandForRecipe(recipe: Recipe) {
+		const normalizedRecipeName = recipe.name.toLowerCase()
 			.replaceAll(/[^\w\s]/g,"").replace(/\s+/g,' ').replace(/\s/g,'-');
 
-		this.addCommand({
-			id: `create-${normalizedIntentName}`,
-			name: `Create ${intent.name} for note`,
+
+		this.addCommand({ id: `create-${normalizedRecipeName}`,
+			name: `Create ${recipe.name}`,
 			callback: async () => {
-				const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
-				if (!filteredOpener) {
-					new Notice("Error: Filtered Opener plugin not found. Please install it from the community plugins tab.");
-					console.error("Error running note intent, Filtered Opener plugin not found");
-					return;
-				}
-
-				const intentNote = await filteredOpener.api_getNote(this.settings.intentNotesFilterSetName);
-				if (!(intentNote instanceof TFile)) {
-					new Notice("Error: Note does not exist");
-					console.error("Error running", intent.name ,"intent, note does not exist:", intentNote);
-					return;
-				}
-
 				try {
-					const noteIntents = await getIntentsFromTFile(this.app, intentNote);
-					const noteIntentsWithGlobalIntents = namedObjectDeepMerge(this.settings.intents, noteIntents) as Intent[];
-					const chosenIntent = noteIntentsWithGlobalIntents.find(i => i.name === intent.name);
-
-					if (!chosenIntent) {
-						new Notice(`Error: Failed to get ${intent.name} intent`);
-						return;
+					await this.reloadCommonRecipes();
+					const refreshedRecipe = this.settings.recipes.find(r => r.name === recipe.name);
+					if ( ! refreshedRecipe){
+						return new Notice("Error: This recipe no longer exists in the common recipes note");
 					}
 
-					chosenIntent.sourceNotePath = intentNote.path;
+					
+					
+					await makeRecipe(this, refreshedRecipe);
 
-					runIntent(this, chosenIntent);
 				} catch (e) {
-					return new Notice(e, NOTICE_TIMEOUT);
+					return showError(e);
 				}
 			}
 		})
@@ -195,8 +160,55 @@ export default class PTPlugin extends Plugin {
 
 	}
 
+	async reloadCommonRecipes() {
+		const commonRecipesNote = this.app.vault.getAbstractFileByPath(this.settings.commonRecipesNotePath);
+		if (!(commonRecipesNote instanceof TFile))
+			return;
+
+
+		// console.log("Loading common recipes from", commonRecipesNote);
+		this.settings.recipes = await getRecipesFromTFile(this.app, commonRecipesNote);
+		this.settings.recipes.forEach(i => {
+			i.sourceNotePath = this.app.vault.getRoot().path
+		})
+		this.settings.recipes.forEach((recipe) => {
+			this.createCommandForRecipe(recipe);
+		});
+		
+		this.settings.pluginConfigured = true;
+		return this.saveSettings();
+	}
+
+	remindAboutNewFeatures() {
+		const currentVersion = this.manifest.version;
+		if ( ! hasNewFeatures(currentVersion, this.settings.lastSeenVersion) )
+			return;
+
+		// Only saved on click, so the reminder comes back on every load until then
+		const notice = new PluginUpdatedNotice(this.manifest.name, () => {
+			this.settings.lastSeenVersion = currentVersion;
+			this.saveSettings();
+		});
+
+		// Stops reminders stacking up when the plugin is disabled and enabled again
+		this.register(() => notice.hide());
+	}
+
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const data = await this.loadData();
+		const loaded = Object.assign({}, DEFAULT_SETTINGS, data);
+
+		if ( ! loaded.commonRecipesNotePath ){
+			loaded.commonRecipesNotePath = loaded.globalRecipesNotePath;
+		}
+
+		this.settings = loaded;
+
+		// Dont remind on fresh install
+		if ( data === null || data === undefined ){
+			this.settings.lastSeenVersion = this.manifest.version;
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {
