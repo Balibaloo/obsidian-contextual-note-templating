@@ -15,3 +15,30 @@ export class FilteredOpenerMissingNotice extends Notice {
     })
   }
 }
+
+
+const RELEASES_URL = "https://github.com/Balibaloo/obsidian-contextual-note-templating/releases";
+
+/** True when `current` is a newer major or minor version than `seen`. Patch versions are ignored. */
+export function hasNewFeatures( current: string, seen: string ): boolean {
+  const [ currentMajor, currentMinor ] = majorMinor(current);
+  const [ seenMajor, seenMinor ] = majorMinor(seen);
+  return currentMajor > seenMajor || ( currentMajor === seenMajor && currentMinor > seenMinor );
+}
+
+function majorMinor( version: string ): [number, number] {
+  const [ major, minor ] = version.split(".").map( part => parseInt(part) || 0 );
+  return [ major ?? 0, minor ?? 0 ];
+}
+
+/** Stays visible until clicked, clicking it is the only thing that acknowledges the update. */
+export class PluginUpdatedNotice extends Notice {
+  constructor( pluginName: string, onAcknowledge: () => void ){
+    super(`${pluginName} has new features.\nClick this message to see what changed.`, 0);
+
+    this.noticeEl.onClickEvent( ev => {
+      onAcknowledge();
+      window.open(RELEASES_URL);
+    })
+  }
+}

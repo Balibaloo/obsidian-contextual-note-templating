@@ -1,6 +1,6 @@
 import { Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
-import { FilteredOpenerMissingNotice } from './notice';
+import { FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
 import { 
 	Recipe,
 	getRecipesFromTFile,
@@ -30,6 +30,8 @@ export default class PTPlugin extends Plugin {
 		this.settings.recipes.forEach(i => this.createCommandForRecipe(i));
 
 		this.addSettingTab(new PTSettingTab(this.app, this));
+
+		this.app.workspace.onLayoutReady(() => this.remindAboutNewFeatures());
 
 		this.addCommand({ id: 'run-active-note-intent',
 			name: 'Create note with recipe from active note',
@@ -177,14 +179,36 @@ export default class PTPlugin extends Plugin {
 		return this.saveSettings();
 	}
 
+	remindAboutNewFeatures() {
+		const currentVersion = this.manifest.version;
+		if ( ! hasNewFeatures(currentVersion, this.settings.lastSeenVersion) )
+			return;
+
+		// Only saved on click, so the reminder comes back on every load until then
+		const notice = new PluginUpdatedNotice(this.manifest.name, () => {
+			this.settings.lastSeenVersion = currentVersion;
+			this.saveSettings();
+		});
+
+		// Stops reminders stacking up when the plugin is disabled and enabled again
+		this.register(() => notice.hide());
+	}
+
 	async loadSettings() {
-		const loaded = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const data = await this.loadData();
+		const loaded = Object.assign({}, DEFAULT_SETTINGS, data);
 
 		if ( ! loaded.commonRecipesNotePath ){
 			loaded.commonRecipesNotePath = loaded.globalRecipesNotePath;
 		}
 
-		this.settings = loaded; 
+		this.settings = loaded;
+
+		// Dont remind on fresh install
+		if ( data === null || data === undefined ){
+			this.settings.lastSeenVersion = this.manifest.version;
+			await this.saveSettings();
+		}
 	}
 
 	async saveSettings() {

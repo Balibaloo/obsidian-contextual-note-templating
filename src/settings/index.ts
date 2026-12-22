@@ -11,6 +11,7 @@ export interface PTSettings {
 	showNewNotes: boolean;
 	showNewNotesStyle: PaneType|false;
 	showNewMultiNotes: boolean;
+	lastSeenVersion: string;
 }
 
 export {

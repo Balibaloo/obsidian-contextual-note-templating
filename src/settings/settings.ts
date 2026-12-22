@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: PTSettings = {
   showNewNotes: true,
 	showNewNotesStyle: "tab",
 	showNewMultiNotes: true,
+	lastSeenVersion: "",
 }
 
 
