@@ -1619,3 +1619,36 @@ Contextual Note Templating (CNT) functionality compared to:
 - [Templater](https://github.com/SilentVoid13/Templater): CNT does everything before a note is created, Templater does everything after a note is created. They are compatible and complementary together.
 
 # Roadmap
+
+- Plannning to do:
+  - global intent note path setting suggest input
+  - Add note name in the default prompt header
+  - progress breadcrumbs in prompt header
+  - prompt types
+    - multiline text variable type
+      - has to work well with selections
+    - dropdown variable
+      - option list
+      - requires extending prompt ui class
+    - yes no variable
+      - y/n keyboard, left right keys to select option?
+    - multi select
+      - formats
+        - as link? or if text is already a link
+        - bullet
+        - comma separated
+  - regex validation capturing groups into namespaced sub variables
+
+
+- Mulling over
+  - use frontmatter properties like prompt values
+  - using the first part of selected to filter the make_for list
+  - [ ] improve multi create
+    - [ ] all at once mode, one after another mode
+    - [ ] multi create confirm dialogue
+      - [ ] use table?
+  - insert into note mode/method/whole new thing??
+  - calculated values? 
+      - eg to get time now, or maths operations
+      - workarround: use the templater plugin
+
