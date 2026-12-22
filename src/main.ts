@@ -4,6 +4,7 @@ import { FilteredOpenerMissingNotice } from './notice';
 import { 
 	Recipe,
 	getRecipesFromTFile,
+	getFrontmatterProblem,
 	namedObjectDeepMerge, 
 	choseRecipe, 
 	makeRecipe,
@@ -44,7 +45,7 @@ export default class PTPlugin extends Plugin {
 					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
 					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
-					const chosenRecipes = await choseRecipe( noteRecipesWithCommonRecipes );
+					const chosenRecipes = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
 					if ( ! chosenRecipes )
 						return;
 					
@@ -113,7 +114,7 @@ export default class PTPlugin extends Plugin {
 					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
 					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
-					const chosenRecipe = await choseRecipe( noteRecipesWithCommonRecipes );
+					const chosenRecipe = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
 					if ( ! chosenRecipe )
 						return;
 					

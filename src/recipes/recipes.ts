@@ -1,6 +1,6 @@
 import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
 import PTPlugin from "../main";
-import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
+import { Recipe as Recipe, FrontmatterProblem, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
 import { getRecipeVariation } from "../variations";
 import { FilteredOpenerMissingNotice } from "src/notice";
@@ -33,12 +33,16 @@ class RecipeSuggestModal extends FuzzySuggestModal<Recipe> {
 	}
 }
 
-export async function choseRecipe(recipes:Recipe[]):Promise<Recipe> {
+export async function choseRecipe(recipes:Recipe[], frontmatterProblem?: FrontmatterProblem):Promise<Recipe> {
   return new Promise((resolve,rejects) => {
     if (recipes.length === 0) {
-      new Notice(`Error: No recipes found`);
+      new Notice(`Error: No recipes found. ${frontmatterProblem?.message ?? ""}`);
       return rejects();
     }
+
+    // Some notes on the import chain have frontmatter problems
+    if ( frontmatterProblem?.blocksRecipes )
+      new Notice(`Warning: ${frontmatterProblem.message}`);
 
     const shownRecipes = recipes.filter(i => !i.hidden);
     if (shownRecipes.length === 0) {

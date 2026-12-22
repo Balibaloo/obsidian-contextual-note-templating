@@ -1,7 +1,7 @@
 import { TAbstractFile } from "obsidian";
 import { PartialPrompt } from "../prompts";
 import { Variation } from "../variations";
-import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge } from "./frontmatter";
+import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge, getFrontmatterProblem } from "./frontmatter";
 import { fmIsTrue } from "./schema";
 import { choseRecipe, getPromptsInsertedText, makeRecipe } from "./recipes";
 import { PromptVariables_Note } from "src/prompts/providers/note";
@@ -12,6 +12,11 @@ export type Recipe = hasNewNoteProperties & {
 	disabled?: boolean;
 	variations: Variation[];
 	sourceNotePath: string;
+}
+
+export type FrontmatterProblem = {
+	message: string;
+	blocksRecipes: boolean;
 }
 
 export type hasNewNoteProperties = {
@@ -29,6 +34,7 @@ export type NewNoteProperties = {
 
 export {
 	getRecipesFromTFile,
+	getFrontmatterProblem,
 	resolvePathRelativeToAbstractFile,
 	namedObjectDeepMerge,
 	fmIsTrue,

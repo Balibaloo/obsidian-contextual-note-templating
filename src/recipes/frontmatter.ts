@@ -1,5 +1,5 @@
-import { App, FrontMatterCache, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
-import { Recipe, NewNoteProperties, } from ".";
+import { App, FrontMatterCache, Notice, TAbstractFile, TFile, TFolder, parseYaml } from "obsidian";
+import { Recipe, NewNoteProperties, FrontmatterProblem } from ".";
 import { 
   Variation, 
 } from "../variations";
@@ -12,11 +12,46 @@ import {
   withoutUnsetProperties,
 } from "../prompts";
 
-import { schema, FMSchemaPart, normaliseFrontmatter, readValues, fmIsTrue } from "./schema";
+import { schema, FMSchemaPart, normaliseFrontmatter, readValues, fmIsTrue, toSnakeCase } from "./schema";
 import { DEFAULT_PROMPT_VARIABLES_NOTE, parseNotePromptFrontmatter } from "src/prompts/providers/note";
 
 export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
   return getRecipesFromFM( app, await getFrontmatter( app, file ), file);
+}
+
+// Explains why Obsidian reads no properties from a note
+export async function getFrontmatterProblem( app: App, note: TFile ): Promise<FrontmatterProblem | undefined> {
+  if ( app.metadataCache.getFileCache( note )?.frontmatter )
+    return undefined;
+
+  const noProperties = { message: `"${note.basename}" has no properties`, blocksRecipes: false };
+
+  const text = await app.vault.cachedRead( note );
+  const propertiesBlock = text.match(/^(\s*)---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(\r?\n|$)/);
+  if ( ! propertiesBlock )
+    return noProperties;
+
+  const [ , textBefore, yamlText ] = propertiesBlock;
+
+  const topLevelKeys = [ ...yamlText.matchAll(/^([^\s#:-][^:]*):/gm) ].map( match => match[1] );
+  const hidesRecipes = topLevelKeys.some( key => schema.note.bySpelling.has( toSnakeCase( key )));
+
+  let properties: unknown;
+  try {
+    properties = parseYaml( yamlText );
+  } catch (e) {
+    return { message: `The properties of "${note.basename}" are invalid, so they cannot be read`, blocksRecipes: hidesRecipes };
+  }
+
+  // Two lines of --- with other text between them are not properties
+  if ( typeof properties !== "object" || properties === null || properties instanceof Array )
+    return noProperties;
+
+  // Obsidian only reads properties when the first --- is the very first line of the note
+  if ( textBefore !== "" )
+    return { message: `The properties of "${note.basename}" are not read, because there is a space or an empty line before the first ---`, blocksRecipes: hidesRecipes };
+
+  return undefined;
 }
 
 function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Recipe[] {
