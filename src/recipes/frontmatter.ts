@@ -12,8 +12,7 @@ import {
   withoutUnsetProperties,
 } from "../prompts";
 
-// @ts-ignore yaml bundled by esbuild-yaml
-import recipeSchema from "../../recipeSchema.yaml";
+import { schema, FMSchemaPart, normaliseFrontmatter, readValues, fmIsTrue } from "./schema";
 import { DEFAULT_PROMPT_VARIABLES_NOTE, parseNotePromptFrontmatter } from "src/prompts/providers/note";
 
 export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
@@ -21,14 +20,15 @@ export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe
 }
 
 function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Recipe[] {
-  const newRecipes: Recipe[] = (fm?.note_recipes || []).map((iFm: any): Recipe => {
-    fmValidateRecipe( iFm );
+  const newRecipes: Recipe[] = (fm?.note_recipes || []).map((rFm: any): Recipe => {
+    fmValidateRecipe( rFm );
+    const r = readValues( rFm, schema.recipe );
     return {
-      name: iFm.make_a,
-      hidden: fmIsTrue( iFm?.hidden, null ),
-      disabled: fmIsTrue( iFm?.disabled, null ),
-      variations: getVariatiosFromFM(app, iFm),
-      newNoteProperties: getNewNotePropertiesFromFM(app, iFm),
+      name: r.make_a,
+      hidden: r.hidden,
+      disabled: r.disabled,
+      variations: getVariatiosFromFM(app, r),
+      newNoteProperties: getNewNoteProperties(app, r),
       sourceNotePath: sourceFile.path,
     }
   }).filter(( i: Recipe ) => ! i.disabled );
@@ -37,61 +37,74 @@ function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Re
 }
 
 function getVariatiosFromFM(app: App, fm: FrontMatterCache): Variation[] {
-  return (fm?.variations || []).map((tFm: any): Variation =>
-  (fmValidateVariation( tFm ), {
-    name: tFm.called,
-    hidden: fmIsTrue( tFm?.hidden, null ),
-    disabled: fmIsTrue( tFm?.disabled, null ),
-    newNoteProperties: getNewNotePropertiesFromFM(app, tFm),
-  })
-  ).filter(( t: Variation ) => ! t.disabled );
+  return (fm?.variations || []).map((vFm: any): Variation => {
+    fmValidateVariation( vFm );
+    const v = readValues( vFm, schema.variation );
+    return {
+      name: v.called,
+      hidden: v.hidden,
+      disabled: v.disabled,
+      newNoteProperties: getNewNoteProperties(app, v),
+    }
+  }).filter(( t: Variation ) => ! t.disabled );
 }
 
-function getNewNotePropertiesFromFM(app: App, fm: FrontMatterCache): NewNoteProperties {
+function getNewNoteProperties(app: App, normalFm: {
+  with_name?: string,
+  in_folder?: string,
+  with_template?: string,
+  replaces_selection_with?: string,
+  make_for?: string | { [name: string]: any } | null,
+  with_prompts?: any[],
+}): NewNoteProperties {
+  const makeFor = readValues( normalFm.make_for, schema.make_for );
+
   return {
-    output_filename: fm.with_name,
-    output_folder_path: fm.in_folder,
-    prompts: getPromptsFromFM(app,fm),
-    with_template: fm.with_template,
-    selection_replace_template: fm.replaces_selection_with,
-    make_for: typeof fm?.make_for === 'string' 
+    output_filename: normalFm.with_name,
+    output_folder_path: normalFm.in_folder,
+    prompts: getPromptsFromFM(app,normalFm),
+    with_template: normalFm.with_template,
+    selection_replace_template: normalFm.replaces_selection_with,
+    make_for: typeof normalFm?.make_for === 'string' 
       ? { 
         ...DEFAULT_PROMPT_VARIABLES_NOTE,
-        filter_set_name: fm.make_for,
+        filter_set_name: normalFm.make_for,
         vault_root: false,
       } 
-      : fm?.make_for === null || fm?.make_for === undefined
+      : normalFm?.make_for === null || normalFm?.make_for === undefined
         ? null
         : {
-          ...parseNotePromptFrontmatter(app, fm.make_for),
-          vault_root: fmIsTrue( fm.make_for.vault_root, null ),
+          ...parseNotePromptFrontmatter(app, makeFor),
+          vault_root: makeFor.vault_root,
           },
   }
 }
 
 // Properties that are not written are left unset, and their defaults are added by withPromptDefaults when the prompt is used.
 // This lets a prompt with the same name in another recipe or variation change only the properties that it writes.
+// The values are read as the types that recipeSchema.yaml gives them, so true|false and number properties need no handling here.
 
 function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
-  return (fm?.with_prompts || []).map((v: any): PartialPrompt => {
-    fmValidatePrompt( v );
+  return (fm?.with_prompts || []).map((pFm: any): PartialPrompt => {
+    fmValidatePrompt( pFm );
+    const p = readValues( pFm, schema.prompt );
 
     const basePrompt: PartialPrompt = {
-      name: v.called,
-      type: PromptType[v.of_type as keyof typeof PromptType],
-      disabled: fmIsTrue( v?.disabled, null ),
-      hidden: fmIsTrue( v?.hidden, null ),
-      required: fmIsTrue( v?.is_required, null ),
-      use_selection: fmIsTrue( v?.uses_selection, null ),
-      initial: v.is_initially,
-      placeholder: v.hinted_as,
-      prompt: v.that_prompts,
-      description: v.described_as,
+      name: p.called,
+      type: PromptType[p.of_type as keyof typeof PromptType],
+      disabled: p.disabled,
+      hidden: p.hidden,
+      required: p.is_required,
+      use_selection: p.uses_selection,
+      initial: p.is_initially,
+      placeholder: p.hinted_as,
+      prompt: p.that_prompts,
+      description: p.described_as,
     }
 
     // Get properties of all types because the type can change after merging
     const typeProperties = Object.values( variableProviderVariableParsers )
-      .map( parseTypeProperties => withoutUnsetProperties( parseTypeProperties(app, v) ));
+      .map( parseTypeProperties => withoutUnsetProperties( parseTypeProperties(app, p) ));
 
     return Object.assign(basePrompt, ...typeProperties);
   }).filter(( tv: PartialPrompt ) => ! tv.disabled )
@@ -102,7 +115,8 @@ function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
 async function getFrontmatter(app: App, note: TFile, visited: string[]| null = null): Promise<FrontMatterCache> {
   return new Promise(async (resolve, reject) => {
     
-    const fullNoteFm = app.metadataCache.getFileCache(note)?.frontmatter || {};
+    // Normalize properties to their unique identiffying name 
+    const fullNoteFm = normaliseFrontmatter( app.metadataCache.getFileCache(note)?.frontmatter || {} );
 
     // Remove disabled items
     const fm = fullNoteFm.note_recipes !== undefined 
@@ -112,8 +126,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
     visited = visited || new Array<string>();
 
     // Resolve note import contents
-    const importPathsFM: string[] | string[][] = [fm.note_recipes_import_from || []];
-    const importsPaths: string[] = importPathsFM.flat();
+    const importsPaths: string[] = readValues( fm, schema.note ).note_recipes_import_from ?? [];
 
     let fmImports = {}
     for (let path of importsPaths) {
@@ -180,14 +193,6 @@ function withoutDisabledItems<T = disablalble | disablalble[] >( value: T ): T {
   return value;
 }
 
-// Handle all the possible truthy/falsy types in FM
-export function fmIsTrue( value: any, defaultValue: boolean | null = false ): boolean | undefined {
-  if ( value === undefined || value === null || value === "" )
-    return defaultValue ?? undefined;
-
-  return typeof value === "boolean" ? value : value?.[0]?.toUpperCase?.() === "T";
-}
-
 // https://stackoverflow.com/questions/27936772/how-to-deep-merge-instead-of-shallow-merge
 export function namedObjectDeepMerge(obj1: any, obj2: any) {
   const clone1 = structuredClone(obj1);
@@ -217,51 +222,49 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
 };
 
 function fmValidateRecipe( fm:FrontMatterCache ){
-  const exampleRecipe = recipeSchema["note_recipes"]?.[0];
-  if (!exampleRecipe){
-    throw new Error("Failed to get schema for recipe")
-  }
-
-  validateFmSchema( fm, exampleRecipe, "recipe");
+  validateFmSchema( fm, schema.recipe );
 }
 
 function fmValidateVariation( fm:FrontMatterCache ){
-  const exampleVariation = recipeSchema["note_recipes"]?.[0]?.["variations"]?.[0];
-  if (!exampleVariation){
-    throw new Error("Failed to get schema for variation")
-  }
-  
-  validateFmSchema( fm, exampleVariation, "variation");
+  validateFmSchema( fm, schema.variation );
 }
 
 function fmValidatePrompt( fm:FrontMatterCache ){
-  const examplePrompt = recipeSchema["note_recipes"]?.[0]?.["with_prompts"]?.[0];
-  if (!examplePrompt){
-    throw new Error("Failed to get schema for prompt");
-  }
-
-  validateFmSchema( fm, examplePrompt, "prompt");
+  validateFmSchema( fm, schema.prompt );
 }
 
-function validateFmSchema( fm:FrontMatterCache, schema:FrontMatterCache, name:string){
-  const exampleKeys = Object.keys(schema);
+
+const OUTDATED_PROPERTIES = [
+  "output_pathname",
+  "output_pathname_template",
+  "outputs_to_pathname",
+  "outputs_to_templated_pathname",
+];
+
+// Expects frontmatter where the properties already have their canonical names, see normaliseFrontmatter
+function validateFmSchema( fm:FrontMatterCache, schemaPart:FMSchemaPart ){
+  const name = schemaPart.displayName;
+  const exampleKeys = schemaPart.properties.map( p => p.canonicalName );
   const unknownKeys = Object.keys( fm ).filter( k => ! exampleKeys.contains(k))
 
   // Catch missing required keys
-  const unusedKeys = exampleKeys.filter( k => ( ! Object.keys(fm).contains(k)) || (fm[k] === null || fm[k] === undefined))
-  const missingRequiredKeys = unusedKeys.filter(k => schema[k].includes?.("!"))
+  const missingRequiredKeys = schemaPart.properties
+    .filter( p => fm[p.canonicalName] === null || fm[p.canonicalName] === undefined )
+    .filter( p => p.required )
+    .map( p => p.canonicalName );
+    
   if (missingRequiredKeys.length > 0){
     throw new Error(`${name} is missing required properties: ${missingRequiredKeys.join(", ")}`)
   }
-  
+
   if ( unknownKeys.length === 0 ) return;
 
-  if (Object.keys( fm ).find( k => ["output_pathname", "output_pathname_template", "replaces_selection_with_templated", "with_prompts"].includes( k ))){
+  if (unknownKeys.find( k => OUTDATED_PROPERTIES.includes( k ))){
     new Notice("Warning: found outdated properties, please check the console for more information")
   }
 
-  const examplePropertyStrings = exampleKeys.map( k => `${k}: "${schema[k]}"`)
-  
+  const examplePropertyStrings = schemaPart.properties.map( p => `${p.canonicalName}: "${p.schemaFm}"`)
+
   console.warn(`Unrecognized ${name} properties: [ ${unknownKeys.join(", ")} ]
 Valid ${name} properties:
 - ${examplePropertyStrings.join("\n- ")}`)

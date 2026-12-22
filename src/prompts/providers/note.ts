@@ -1,6 +1,7 @@
 import { App, Notice, TFile } from "obsidian";
 import { getRelativePath, Prompt } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
+import { schema } from "src/recipes/schema";
 
 export const DEFAULT_PROMPT_VARIABLES_NOTE : PromptVariables_Note = {
   filter_set_name: "",
@@ -70,12 +71,7 @@ export async function getNotePromptValue( app:App, prompt:Prompt&PromptVariables
   }
 
     
-  if ( !["path","name"].contains( prompt.note_output_format ) ){
-    if ( prompt.note_output_format )
-      console.warn("Unrecognized note_output_format value:", prompt.note_output_format);
-    
-    prompt.note_output_format = "path";
-  }
+  prompt.note_output_format ??= schema.prompt.defaults.note_output_format;
   
   // @ts-ignore earlier validateNote ensured that return value is a valid note
   const absolutePath = getRelativePath( existingValue, parentFolderPath ) as string;

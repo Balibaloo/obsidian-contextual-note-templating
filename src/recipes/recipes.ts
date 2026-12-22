@@ -4,6 +4,7 @@ import { Recipe as Recipe, getRecipesFromTFile, namedObjectDeepMerge, resolvePat
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
 import { getRecipeVariation } from "../variations";
 import { FilteredOpenerMissingNotice } from "src/notice";
+import { schema } from "./schema";
 
 type NoteDestination = {
   destinationFolder:string,
@@ -179,11 +180,15 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
   }
 
 
+  // Pulled from recipeSchema.yaml
+  const defaults = schema.recipe.defaults;
+
   let propertyValues: { [key:string] : string } = {
     [ReservedPromptName.recipe_name]:recipe.name,
-    [ReservedPromptName.in_folder]: recipe.newNoteProperties.output_folder_path?.trim() ?? "./",
-    [ReservedPromptName.with_name]: recipe.newNoteProperties.output_filename?.trim() ?? `{{${ReservedPromptName.recipe_name}}}`,
-    [ReservedPromptName.replaces_selection_with]: recipe.newNoteProperties.selection_replace_template?.trim() ?? `[[{{${ReservedPromptName.with_name}}}]]`,
+    intent_name: recipe.name, // Legacy naming to preserve template compatibility
+    [ReservedPromptName.in_folder]: recipe.newNoteProperties.output_folder_path?.trim() ?? defaults.in_folder,
+    [ReservedPromptName.with_name]: recipe.newNoteProperties.output_filename?.trim() ?? defaults.with_name,
+    [ReservedPromptName.replaces_selection_with]: recipe.newNoteProperties.selection_replace_template?.trim() ?? defaults.replaces_selection_with,
   };
 
 

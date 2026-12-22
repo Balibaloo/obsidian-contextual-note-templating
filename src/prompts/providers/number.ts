@@ -9,8 +9,8 @@ export type PromptVariables_Number = {
 };
 
 export const parseNumberPromptFrontmatter = (app: App, fm: any) => ({
-  min: parseFloat(fm.is_over),
-  max: parseFloat(fm.is_under),
+  min: fm.is_over,
+  max: fm.is_under,
 })
 
 export async function getNumberPromptValue(app: App, prompt: Prompt&PromptVariables_Number, existingValue:string, sourceNotePath: string):Promise<string>{

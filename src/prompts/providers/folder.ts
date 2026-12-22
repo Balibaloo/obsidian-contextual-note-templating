@@ -1,7 +1,7 @@
 import { App, Notice, TFolder } from "obsidian";
 import { getRelativePath, Prompt } from "..";
 import { FilteredOpenerMissingNotice } from "src/notice";
-import { fmIsTrue } from "src/recipes";
+import { schema } from "src/recipes/schema";
 
 export type PromptVariables_Folder = {
   root_folder: string,
@@ -18,7 +18,7 @@ export type PromptVariables_Folder = {
 export const parseFolderPromptFrontmatter = (app: App, fm:any) => ({
   root_folder: fm.in_folder,
   depth: fm.at_depth,
-  include_roots: fmIsTrue( fm?.includes_roots, null ),
+  include_roots: fm.includes_roots,
   filter_set_name: fm.filter_set_name ?? fm.folder_filter_set_name,
   include_path_name: fm.include_path_name ?? fm.path_name,
   exclude_path_name: fm.exclude_path_name,
@@ -61,12 +61,7 @@ export async function getFolderPromptValue( app:App, prompt:Prompt&PromptVariabl
   }
 
   
-  if ( !["path","name"].contains( prompt.folder_output_format ) ){
-    if ( prompt.folder_output_format )
-      console.warn("Unrecognized folder_output_format value:", prompt.folder_output_format);
-    
-    prompt.folder_output_format = "path";
-  }
+  prompt.folder_output_format ??= schema.prompt.defaults.folder_output_format;
   
   // @ts-ignore earlier validateFolder ensured that return value is a valid folder
   const absolutePath = getRelativePath( existingValue, parentFolderPath ) as string;

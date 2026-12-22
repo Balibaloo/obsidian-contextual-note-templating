@@ -1,7 +1,8 @@
 import { App } from "obsidian";
 import { PartialPrompt, Prompt } from ".";
-import { PromptType, promptProviderVariableGetters } from "./providers";
+import { promptProviderVariableGetters } from "./providers";
 import { getPromptsInsertedText } from "src/recipes";
+import { schema } from "src/recipes/schema";
 
 
 export function withoutUnsetProperties<T extends object>( properties: T ): Partial<T> {
@@ -15,14 +16,17 @@ const capitalised = ( text: string ) => text.charAt(0).toUpperCase() + text.slic
 
 // Used to fix merging overriding with default values.
 export function withPromptDefaults( prompt: PartialPrompt ): Prompt {
+  const pDefault = schema.prompt.defaults;
+
   const defaults = {
-    type: PromptType.text,
-    required: true,
-    use_selection: true,
+    type: pDefault.of_type,
+    required: pDefault.is_required,
+    use_selection: pDefault.uses_selection,
     initial: "",
     placeholder: "",
-    prompt: `${ capitalised( prompt.name ) } for {{recipe_name}}`,
-    description: "Please enter the {{current_prompt_name}}",
+    // When the default title starts with the name of the prompt, the name gets a capital first letter
+    prompt: pDefault.that_prompts.replace( /^\{\{current_prompt_name\}\}/, () => capitalised( prompt.name )),
+    description: pDefault.described_as,
   };
 
   return { ...defaults, ...withoutUnsetProperties( prompt ) } as Prompt;

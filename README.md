@@ -1167,12 +1167,16 @@ A recipe does not have `make_a`, or a variation or a prompt does not have `calle
 Add the property that the message names.
 
 ### "Found outdated properties"
-A recipe uses property names from an older version of this plugin.<br>
-Open the developer console (**⌘ + Option + I** or **Control + Shift + I**). It lists the names that were not recognised and the names that you can use.
+A recipe uses one of four old names for the path of the new note: `output_pathname`, `output_pathname_template`, `outputs_to_pathname` or `outputs_to_templated_pathname`.<br>
+These are no longer read. Use [`with_name`](#change-note-name) for the name of the note and [`in_folder`](#change-output-folder) for its folder.<br>
+Other names from older versions still work.
 
 ### A property does nothing
-Its name is probably misspelled. A property that is not recognised is skipped without an error.<br>
-Open the developer console (**⌘ + Option + I** or **Control + Shift + I**) to see the names that were not recognised.
+A property that the plugin cannot use is skipped without an error.<br>
+Open the developer console (**⌘ + Option + I** or **Control + Shift + I**) to see why. It shows one of these:
+- **"Unrecognized ... properties"**: the name is misspelled. The message lists the names that you can use.
+- **"... should be a number"**, or text, or true or false: the value is the wrong kind, such as text where a number belongs.
+- **"... more than once"**: the property is written twice under two of its names, such as `type` and `of_type`. The last one that has a value is used.
 
 ### The recipes are on one line and cannot be edited
 Obsidian is showing them in its Properties view.<br>
@@ -1239,6 +1243,13 @@ This section is a complete list of all the properties that can be used in the di
     - [Note prompt](#note-prompt)
     - [Folder prompt](#folder-prompt)
 - [How recipes are combined](#how-recipes-are-combined)
+
+Each property is listed here under one name, but the plugin accepts more:
+- Capital letters, spaces and hyphens are fine: `With-Name` is read as `with_name`.
+- Many properties have a shorter form, such as `type` for `of_type` or `folder` for `in_folder`.
+- Names from older versions of the plugin still work, apart from [four old names for the path of the note](#found-outdated-properties).
+
+[The schema file](./recipeSchema.yaml) lists every accepted name. In it, `a|b` means either name, and brackets mark a part that can be left out: `(of_)type` is `of_type` or `type`.
 
 These two properties go at the start of a note, between the lines of `---`:
 
