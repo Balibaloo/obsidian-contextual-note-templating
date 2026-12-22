@@ -319,8 +319,8 @@ note_recipes:
     in_folder: "./meetings"
     with_template: "./templates/meeting template" # original template
     variations:
-    - called: "quick catchup"
-      with_template: "./templates/catchup template" # variation template
+      - called: "quick catchup"
+        with_template: "./templates/catchup template" # variation template
 ---
 ```
 <br>
