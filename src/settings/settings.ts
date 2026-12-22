@@ -24,6 +24,11 @@ export class PTSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  refreshDisplay(){
+    this.hide();
+    this.display();
+  }
+
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
@@ -46,11 +51,9 @@ export class PTSettingTab extends PluginSettingTab {
     
 
     new Setting(containerEl)
-        .setName("List of starting notes")
-        .setDesc("To make changes to this list, the Filtered Opener plugin.")
+        .setName("Note Filter set")
+        .setDesc(fragWithHTML(`The list of notes you will see to chose from. See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#filter-the-list-of-notes-shown' style="color:var(--interactive-accent-hover)">Filtering the list of notes</a>`))
         .addDropdown(async dropdown => {
-          dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
-
           // Get options from filtered opener plugin
           const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
           const options : [string, string][] = ( filteredOpener?.api_getListOfNoteFilterSets() || [] )
@@ -58,25 +61,42 @@ export class PTSettingTab extends PluginSettingTab {
           
           // Reset filter set if no options
           if (options.length === 0){
-            this.plugin.settings.recipeNotesFilterSetName = "";
+            this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
             await this.plugin.saveSettings();
           }
 
           // Default filter set
           options.unshift(["", "All notes"])
 
+          // Option to add new filter set
+          options.push(["+", "Add a filter set"])
+
           // Reset filter set if not in options
           if ( ! options.map( opt => opt[0]).includes( this.plugin.settings.recipeNotesFilterSetName )){
             new Notice("Warning: Your note filter set is no longer in the list of options and has been reset", 0);
-            this.plugin.settings.recipeNotesFilterSetName = "";
+            this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
             await this.plugin.saveSettings();
           }
 
           dropdown.addOptions(Object.fromEntries(options));
 
+          dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+
           dropdown.onChange(async v => {
-            this.plugin.settings.recipeNotesFilterSetName = v;
+            let newNoteFilterSet = v;
+
+            if (v === "+"){
+              try{
+                newNoteFilterSet = await filteredOpener.api_makeNewNoteFilterSet()
+              } catch(e){
+                this.refreshDisplay();
+                return;
+              }
+            }
+
+            this.plugin.settings.recipeNotesFilterSetName = newNoteFilterSet;
             await this.plugin.saveSettings();
+            this.refreshDisplay();
           });
 
           dropdown.selectEl.onClickEvent((ev) => {
@@ -85,6 +105,19 @@ export class PTSettingTab extends PluginSettingTab {
             }
           })
         })
+
+    if (this.plugin.settings.recipeNotesFilterSetName !== ""){
+      const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
+
+      filteredOpener.api_exposeNoteFilterSetInputs(
+        containerEl,
+        this.plugin.settings.recipeNotesFilterSetName,
+        "You can edit the selected note filter set here",
+        true,
+        true,
+        this.refreshDisplay
+      );
+    }
 
     new Setting(containerEl)
       .setName("Selection delimiters")
