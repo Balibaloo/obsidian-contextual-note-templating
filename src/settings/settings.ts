@@ -1,7 +1,7 @@
 import { App, Notice, PaneType, PluginSettingTab, Setting, normalizePath } from "obsidian";
 import PTPlugin from "../main";
 import { PTSettings } from ".";
-import { FilteredOpenerMissingNotice } from "src/notice";
+import { FilteredOpenerMissingNotice, FilteredOpenerOutdatedNotice, isFilteredOpenerOutdated } from "src/notice";
 
 
 export const DEFAULT_SETTINGS: PTSettings = {
@@ -87,6 +87,12 @@ export class PTSettingTab extends PluginSettingTab {
             let newNoteFilterSet = v;
 
             if (v === "+"){
+              if ( isFilteredOpenerOutdated( filteredOpener )){
+                new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
+                dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+                return;
+              }
+
               try{
                 newNoteFilterSet = await filteredOpener.api_makeNewNoteFilterSet()
               } catch(e){
@@ -110,14 +116,18 @@ export class PTSettingTab extends PluginSettingTab {
     if (this.plugin.settings.recipeNotesFilterSetName !== ""){
       const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
 
-      filteredOpener.api_exposeNoteFilterSetInputs(
-        containerEl,
-        this.plugin.settings.recipeNotesFilterSetName,
-        "You can edit the selected note filter set here",
-        true,
-        true,
-        this.refreshDisplay
-      );
+      if ( isFilteredOpenerOutdated( filteredOpener )){
+        new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
+      } else {
+        filteredOpener.api_exposeNoteFilterSetInputs(
+          containerEl,
+          this.plugin.settings.recipeNotesFilterSetName,
+          "You can edit the selected note filter set here",
+          true,
+          true,
+          this.refreshDisplay
+        );
+      }
     }
 
     new Setting(containerEl)

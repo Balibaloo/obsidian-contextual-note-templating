@@ -17,6 +17,39 @@ export class FilteredOpenerMissingNotice extends Notice {
 }
 
 
+// Min version needed for settings integration
+export const FILTERED_OPENER_MINIMUM_VERSION = "1.4.1";
+
+export function isFilteredOpenerOutdated( filteredOpener: { manifest: { version: string } } ): boolean {
+  return isOlderVersion( filteredOpener.manifest.version, FILTERED_OPENER_MINIMUM_VERSION );
+}
+
+export class FilteredOpenerOutdatedNotice extends Notice {
+  constructor( installedVersion: string, duration = 18_000 ){
+    super(`Error: The Filtered Opener plugin is outdated. Version ${installedVersion} is installed and ${FILTERED_OPENER_MINIMUM_VERSION} or newer is needed to add and edit note filter sets here.\nClick this message to update it from the community plugins tab.`, duration);
+
+    this.noticeEl.onClickEvent( ev => {
+      window.open("obsidian://show-plugin?id=filtered-opener")
+    })
+  }
+}
+
+export function isOlderVersion( version: string, minimum: string ): boolean {
+  const versionParts = versionNumbers(version);
+  const minimumParts = versionNumbers(minimum);
+  for ( let i = 0; i < 3; i++ ){
+    const difference = ( versionParts[i] ?? 0 ) - ( minimumParts[i] ?? 0 );
+    if ( difference !== 0 )
+      return difference < 0;
+  }
+  return false;
+}
+
+function versionNumbers( version: string ): number[] {
+  return version.split(".").map( part => parseInt(part) || 0 );
+}
+
+
 const RELEASES_URL = "https://github.com/Balibaloo/obsidian-contextual-note-templating/releases";
 
 /** True when `current` is a newer major or minor version than `seen`. Patch versions are ignored. */
