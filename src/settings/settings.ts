@@ -100,6 +100,7 @@ export class PTSettingTab extends PluginSettingTab {
     
     new Setting(containerEl)
       .setName("Open newly created notes")
+      .setDesc(fragWithHTML(`See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#open-the-note-after-making-it' style="color:var(--interactive-accent-hover)">opening the note after making it</a>`))
       .addToggle( tg => {
         tg.setTooltip("Yes/No")
           .setValue(this.plugin.settings.showNewNotes)
