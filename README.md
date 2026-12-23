@@ -7,7 +7,9 @@ Use [Recipes](#your-first-recipe) to make notes. **[Make notes for other notes](
 <!-- custom prompt interface -->
 
 <!-- Safe, doesn't write any existing notes -->
-[![Watch the video: my workflow with Contextual Note Templating](./assets/my-workflow-thumbnail.jpg)](https://github.com/Balibaloo/obsidian-contextual-note-templating/blob/master/assets/my-workflow.mp4)
+
+https://github.com/user-attachments/assets/3f4400b7-643b-47c3-aec7-e710d6b331b5
+
 <!--  -->
 
 #### Table of contents
