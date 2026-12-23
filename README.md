@@ -1,3 +1,4 @@
+# Contextual note templating
 A plugin for [Obsidian.md](https://obsidian.md)<br>
 Use [Recipes](#your-first-recipe) to make notes. **[Make notes for other notes](#using-recipes-across-all-of-your-notes)**. 
 <br>
