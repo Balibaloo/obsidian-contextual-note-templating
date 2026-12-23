@@ -2,7 +2,6 @@
 import { getPromptValues, withPromptDefaults, withoutUnsetProperties } from "./prompts";
 import { PromptType, PromptVariables, promptProviderVariableParsers } from "./providers";
 import { normalizePath } from "obsidian";
-import { join } from "path";
 
 export enum ReservedPromptName {
   recipe_name = "recipe_name",
@@ -38,10 +37,23 @@ function getRelativePath( path:string|null|undefined, relativeRootPath:string|nu
     if (relativeRootPath === null || relativeRootPath === undefined)
       return undefined;
 
-    path = join( relativeRootPath, path )
+    path = joinPaths( relativeRootPath, path )
   }
 
   return normalizePath( path );
+}
+
+function joinPaths( rootPath: string, path: string ): string {
+  const joinedParts: string[] = [];
+  for ( const part of `${rootPath}/${path}`.split(/[\\/]+/) ){
+    if ( part === "" || part === "." )
+      continue;
+    if ( part === ".." && joinedParts.length > 0 && joinedParts[joinedParts.length - 1] !== ".." )
+      joinedParts.pop();
+    else
+      joinedParts.push( part );
+  }
+  return joinedParts.join("/");
 }
 
 export {
