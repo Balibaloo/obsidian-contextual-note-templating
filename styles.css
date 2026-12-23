@@ -31,3 +31,7 @@
 .ok-button {
   margin-right: 0;
 }
+
+.cnt-readme-link {
+  color: var(--interactive-accent-hover);
+}

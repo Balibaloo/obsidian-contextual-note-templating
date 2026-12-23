@@ -36,7 +36,7 @@ export class PTSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName('Common recipes note path')
-      .setDesc(fragWithHTML(`Path to the note that holds your <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#common-recipes' style="color:var(--interactive-accent-hover)">common recipes</a>`))
+      .setDesc(descWithReadmeLink( "Path to the note that holds your ", "common recipes", "common-recipes" ))
       .addText(text => 
         
         text.setPlaceholder('Path')
@@ -53,7 +53,7 @@ export class PTSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
         .setName("Note Filter set")
-        .setDesc(fragWithHTML(`The list of notes you will see to chose from. See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#filter-the-list-of-notes-shown' style="color:var(--interactive-accent-hover)">Filtering the list of notes</a>`))
+        .setDesc(descWithReadmeLink( "The list of notes you will see to chose from. See ", "Filtering the list of notes", "filter-the-list-of-notes-shown" ))
         .addDropdown(async dropdown => {
           // Get options from filtered opener plugin
           const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
@@ -125,14 +125,14 @@ export class PTSettingTab extends PluginSettingTab {
           "You can edit the selected note filter set here",
           true,
           true,
-          this.refreshDisplay
+          () => this.refreshDisplay()
         );
       }
     }
 
     new Setting(containerEl)
       .setName("Selection delimiters")
-      .setDesc(fragWithHTML(`The set of characters that will be used to split the selection into separate values. Used with the <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#use-selected-text-to-populate-prompts' style="color:var(--interactive-accent-hover)">"uses_selection" prompt property</a>.`))
+      .setDesc(descWithReadmeLink( "The set of characters that will be used to split the selection into separate values. Used with the ", "\"uses_selection\" prompt property", "use-selected-text-to-populate-prompts", "." ))
       .addText(text => {
         text.setValue(this.plugin.settings.selectionDelimiters)
         text.onChange(async v => {
@@ -144,7 +144,7 @@ export class PTSettingTab extends PluginSettingTab {
     
     new Setting(containerEl)
       .setName("Open newly created notes")
-      .setDesc(fragWithHTML(`See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#open-the-note-after-making-it' style="color:var(--interactive-accent-hover)">opening the note after making it</a>`))
+      .setDesc(descWithReadmeLink( "See ", "opening the note after making it", "open-the-note-after-making-it" ))
       .addToggle( tg => {
         tg.setTooltip("Yes/No")
           .setValue(this.plugin.settings.showNewNotes)
@@ -181,7 +181,7 @@ export class PTSettingTab extends PluginSettingTab {
     
     new Setting(containerEl)
       .setName("Open new notes when creating multiple notes?")
-      .setDesc(fragWithHTML(`See <a href='https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master#create-multiple-notes-at-a-time' style="color:var(--interactive-accent-hover)">creating multiple notes</a>`))
+      .setDesc(descWithReadmeLink( "See ", "creating multiple notes", "create-multiple-notes-at-a-time" ))
       .addToggle( tg => {
         tg.setValue( this.plugin.settings.showNewMultiNotes && this.plugin.settings.showNewNotes)
           .setDisabled( ! this.plugin.settings.showNewNotes )
@@ -194,6 +194,12 @@ export class PTSettingTab extends PluginSettingTab {
   }
 }
 
-function fragWithHTML(html: string){
-  return createFragment((frag) => (frag.createDiv().innerHTML = html));
+const README_URL = "https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master";
+
+function descWithReadmeLink( textBefore: string, linkText: string, chapter: string, textAfter = "" ): DocumentFragment {
+  return createFragment( frag => {
+    frag.appendText( textBefore );
+    frag.createEl("a", { text: linkText, href: `${README_URL}#${chapter}`, cls: "cnt-readme-link" });
+    frag.appendText( textAfter );
+  });
 }
