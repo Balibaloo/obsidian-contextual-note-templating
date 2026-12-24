@@ -1,6 +1,7 @@
 import { Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
 import { FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
+import { getFilteredOpener } from './dependencies';
 import { 
 	Recipe,
 	getRecipesFromTFile,
@@ -98,7 +99,7 @@ export default class PTPlugin extends Plugin {
 		this.addCommand({ id: 'run-local-intent',
 			name: 'Create note with recipe from a note',
 			callback: async () => {
-				const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
+				const filteredOpener = getFilteredOpener(this.app);
 				if (!filteredOpener) {
 					new FilteredOpenerMissingNotice();
 					console.error("Error running note recipe, Filtered Opener plugin not found");

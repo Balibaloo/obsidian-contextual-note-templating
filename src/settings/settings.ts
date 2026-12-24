@@ -2,6 +2,7 @@ import { App, Notice, PaneType, PluginSettingTab, Setting, normalizePath } from 
 import PTPlugin from "../main";
 import { PTSettings } from ".";
 import { FilteredOpenerMissingNotice, FilteredOpenerOutdatedNotice, isFilteredOpenerOutdated } from "src/notice";
+import { getFilteredOpener } from "src/dependencies";
 
 
 export const DEFAULT_SETTINGS: PTSettings = {
@@ -56,9 +57,9 @@ export class PTSettingTab extends PluginSettingTab {
         .setDesc(descWithReadmeLink( "The list of notes you will see to chose from. See ", "Filtering the list of notes", "filter-the-list-of-notes-shown" ))
         .addDropdown(async dropdown => {
           // Get options from filtered opener plugin
-          const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
+          const filteredOpener = getFilteredOpener(this.app);
           const options : [string, string][] = ( filteredOpener?.api_getListOfNoteFilterSets() || [] )
-            .map( (option: { name: any; }) => [option.name, option.name])
+            .map( option => [option.name, option.name])
           
           // Reset filter set if no options
           if (options.length === 0){
@@ -87,6 +88,12 @@ export class PTSettingTab extends PluginSettingTab {
             let newNoteFilterSet = v;
 
             if (v === "+"){
+              if ( ! filteredOpener ){
+                new FilteredOpenerMissingNotice();
+                dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+                return;
+              }
+
               if ( isFilteredOpenerOutdated( filteredOpener )){
                 new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
                 dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
@@ -113,9 +120,8 @@ export class PTSettingTab extends PluginSettingTab {
           })
         })
 
-    if (this.plugin.settings.recipeNotesFilterSetName !== ""){
-      const filteredOpener = (this.app as any).plugins.plugins["filtered-opener"];
-
+    const filteredOpener = getFilteredOpener(this.app);
+    if (this.plugin.settings.recipeNotesFilterSetName !== "" && filteredOpener){
       if ( isFilteredOpenerOutdated( filteredOpener )){
         new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
       } else {

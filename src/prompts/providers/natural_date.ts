@@ -1,6 +1,7 @@
 import { App, Notice } from "obsidian";
 import { Prompt } from "..";
 import { GenericInputPrompt } from "../suggest";
+import { getNaturalLanguageDates } from "../../dependencies";
 
 export type PromptVariables_NaturalDate = {
   after?: string,
@@ -9,19 +10,17 @@ export type PromptVariables_NaturalDate = {
 };
 
 export const parseNaturalDatePromptFrontmatter = (app: App, fm: any) => {
-  const NLDates = (app as any).plugins.getPlugin("nldates-obsidian");
-
   const datePrompt:PromptVariables_NaturalDate = {
     after: fm.is_after,
     before: fm.is_before,
     format: fm.format,
   }
   
-  if (datePrompt.after && !NLDates.parseDate(datePrompt.after).moment.isValid()){
+  if (datePrompt.after && !getNaturalLanguageDates(app).parseDate(datePrompt.after).moment.isValid()){
     throw new Error(`Error: Recipe prompt ${fm.called}, date after property, ${datePrompt.after} is not a valid natural language date.`);
   };
 
-  if (datePrompt.before && !NLDates.parseDate(datePrompt.before).moment.isValid()){
+  if (datePrompt.before && !getNaturalLanguageDates(app).parseDate(datePrompt.before).moment.isValid()){
     throw new Error(`Error: Recipe prompt ${fm.called}, date before property, ${datePrompt.before} is not a valid natural language date.`);
   };
 
@@ -47,7 +46,7 @@ export async function getNaturalDatePromptValue(app: App, prompt: Prompt&PromptV
     validateNaturalDate(app, prompt, existingValue, true);
   }
 
-  const NLDates = (app as any).plugins.getPlugin("nldates-obsidian");
+  const NLDates = getNaturalLanguageDates(app);
   if ( prompt.format ){
     existingValue = NLDates.parseDate(existingValue).moment.format( prompt.format )
   } else {
@@ -58,10 +57,7 @@ export async function getNaturalDatePromptValue(app: App, prompt: Prompt&PromptV
 }
 
 function validateNaturalDate(app: App, prompt: Prompt & PromptVariables_NaturalDate, val: string, throwErrors: boolean): boolean {
-  const NLDates = (app as any).plugins.getPlugin("nldates-obsidian");
-  if (!NLDates) {
-    throw new Error("Natural Language dates is required for natural date parsing. Please install it from the community plugin settings");
-  }
+  const NLDates = getNaturalLanguageDates(app);
   const parsedDate = NLDates.parseDate(val);
   if (!parsedDate.moment.isValid()) {
     if (prompt.required && throwErrors)

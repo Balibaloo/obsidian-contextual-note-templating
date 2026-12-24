@@ -4,6 +4,7 @@ import { Recipe as Recipe, FrontmatterProblem, getRecipesFromTFile, namedObjectD
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
 import { getRecipeVariation } from "../variations";
 import { FilteredOpenerMissingNotice } from "src/notice";
+import { getFilteredOpener } from "src/dependencies";
 import { schema } from "./schema";
 
 type NoteDestination = {
@@ -86,11 +87,11 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
       throw new Error("Error: Recipe source doesn't exist anymore. Please reload your recipes.");
 
 
-    const filteredOpener = (plugin.app as any).plugins.plugins["filtered-opener"];
+    const filteredOpener = getFilteredOpener(plugin.app);
     if ( ! filteredOpener )
       throw new FilteredOpenerMissingNotice();
 
-    const selectedNote: TFile = await filteredOpener.api_getNote({
+    const selectedNote = await filteredOpener.api_getNote({
       name: targetNoteSet.filter_set_name,
       includePathName: getRelativePath( targetNoteSet.include_path_name, recipeParentPath ),
       excludePathName: getRelativePath( targetNoteSet.exclude_path_name, recipeParentPath ),

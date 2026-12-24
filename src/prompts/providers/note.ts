@@ -1,5 +1,6 @@
 import { App, Notice, TFile } from "obsidian";
 import { getRelativePath, Prompt } from "..";
+import { getFilteredOpener } from "../../dependencies";
 import { FilteredOpenerMissingNotice } from "src/notice";
 import { schema } from "src/recipes/schema";
 
@@ -44,13 +45,13 @@ export async function getNotePromptValue( app:App, prompt:Prompt&PromptVariables
       new Notice(`Invalid selection: ${existingValue}`);
     
     try {
-      const filteredOpener = (app as any).plugins.plugins["filtered-opener"];
+      const filteredOpener = getFilteredOpener(app);
       if (!filteredOpener) {
         new FilteredOpenerMissingNotice();
       }
        
 
-      const selectedNote = await filteredOpener.api_getNote({
+      const selectedNote = await filteredOpener?.api_getNote({
         name: prompt.filter_set_name,
         includePathName: getRelativePath( prompt.include_path_name, parentFolderPath ),
         excludePathName: getRelativePath( prompt.exclude_path_name, parentFolderPath ),
