@@ -188,7 +188,7 @@ export default class PTPlugin extends Plugin {
 		// Only saved on click, so the reminder comes back on every load until then
 		const notice = new PluginUpdatedNotice(this.manifest.name, () => {
 			this.settings.lastSeenVersion = currentVersion;
-			this.saveSettings();
+			void this.saveSettings();
 		});
 
 		// Stops reminders stacking up when the plugin is disabled and enabled again

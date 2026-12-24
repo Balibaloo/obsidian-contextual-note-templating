@@ -31,7 +31,7 @@ function getRelativePath( path:string|null|undefined, relativeRootPath:string|nu
   if ( path === "" || path === null || path === undefined )
     return undefined;
 
-  path = path.replace(new RegExp("\.md$"), "");
+  path = path.replace(/\.md$/, "");
 
   if (path[0] === "."){
     if (relativeRootPath === null || relativeRootPath === undefined)

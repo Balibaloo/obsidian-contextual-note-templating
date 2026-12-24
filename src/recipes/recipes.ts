@@ -209,7 +209,7 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
 
     const promptsThatUseSelection = promptsToShow.filter(v => v.use_selection);
 
-    selectionValues = promptsThatUseSelection.reduce((acc:any, prompt:Prompt, index) => {
+    selectionValues = promptsThatUseSelection.reduce((acc: { [promptName: string]: string }, prompt:Prompt, index) => {
       if (selectionSplit[index])
         acc[prompt.name] = selectionSplit[index];
       return acc;
