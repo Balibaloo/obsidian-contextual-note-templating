@@ -37,8 +37,7 @@ class RecipeSuggestModal extends FuzzySuggestModal<Recipe> {
 export async function choseRecipe(recipes:Recipe[], frontmatterProblem?: FrontmatterProblem):Promise<Recipe> {
   return new Promise((resolve,rejects) => {
     if (recipes.length === 0) {
-      new Notice(`Error: No recipes found. ${frontmatterProblem?.message ?? ""}`);
-      return rejects();
+      return rejects(new Error(`Error: No recipes found. ${frontmatterProblem?.message ?? ""}`));
     }
 
     // Some notes on the import chain have frontmatter problems
@@ -47,8 +46,7 @@ export async function choseRecipe(recipes:Recipe[], frontmatterProblem?: Frontma
 
     const shownRecipes = recipes.filter(i => !i.hidden);
     if (shownRecipes.length === 0) {
-      new Notice(`Error: All recipes are hidden`);
-      return rejects();
+      return rejects(new Error(`Error: All recipes are hidden`));
     }
 
     if (shownRecipes.length === 1) {

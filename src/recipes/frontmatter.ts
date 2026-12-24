@@ -171,7 +171,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
       // Check for circular imports
       if (visited.contains(resolvedPath)){
         console.error("Error: Circular dependency of",resolvedPath,"in", visited);
-        return reject(`Error getting frontmatter: \nCircular import of ${path} in ${note.name}`);
+        return reject(new Error(`Error getting frontmatter: \nCircular import of ${path} in ${note.name}`));
       }
 
       if (!(importFile instanceof TFile)) {
@@ -183,7 +183,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
         const fmI = await getFrontmatter(app, importFile, [...visited, resolvedPath])
         fmImports = namedObjectDeepMerge(fmImports, fmI);
       } catch (e){
-        reject(e)
+        reject(e instanceof Error ? e : new Error(String(e)))
       }
     }
 
