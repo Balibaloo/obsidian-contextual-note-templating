@@ -2,7 +2,7 @@ import { App, Notice, TFile } from "obsidian";
 import { getRelativePath, Prompt } from "..";
 import { getFilteredOpener } from "../../dependencies";
 import { FilteredOpenerMissingNotice } from "src/notice";
-import { schema } from "src/recipes/schema";
+import { schema, NoteRulesFm } from "src/recipes/schema";
 
 export const DEFAULT_PROMPT_VARIABLES_NOTE : PromptVariables_Note = {
   filter_set_name: "",
@@ -16,23 +16,23 @@ export const DEFAULT_PROMPT_VARIABLES_NOTE : PromptVariables_Note = {
 }
 
 export type PromptVariables_Note = {
-  filter_set_name: string,
-  include_path_name: string,
-  exclude_path_name: string,
-  include_note_name: string,
-  exclude_note_name: string,
-  include_tags: string,
-  exclude_tags: string,
-  note_output_format: string,
+  filter_set_name?: string,
+  include_path_name?: string,
+  exclude_path_name?: string,
+  include_note_name?: string,
+  exclude_note_name?: string,
+  include_tags?: string,
+  exclude_tags?: string,
+  note_output_format?: string,
 };
 
-export const parseNotePromptFrontmatter = (app: App, fm:any) : PromptVariables_Note => ({
-  filter_set_name: fm.filter_set_name ?? fm.note_filter_set_name,
-  include_path_name: fm.include_path_name ?? fm.path_name,
+export const parseNotePromptFrontmatter = (app: App, fm: NoteRulesFm & { note_output_format?: string }) : PromptVariables_Note => ({
+  filter_set_name: fm.filter_set_name,
+  include_path_name: fm.include_path_name,
   exclude_path_name: fm.exclude_path_name,
-  include_note_name: fm.include_note_name ?? fm.note_name,
+  include_note_name: fm.include_note_name,
   exclude_note_name: fm.exclude_note_name,
-  include_tags: fm.include_tags ?? fm.tags,
+  include_tags: fm.include_tags,
   exclude_tags: fm.exclude_tags,
   note_output_format: fm.note_output_format,
 })

@@ -1,5 +1,5 @@
 import { App } from "obsidian";
-import { schema } from "src/recipes/schema";
+import { schema, PromptFm } from "src/recipes/schema";
 import { Prompt } from "..";
 import { 
   PromptVariables_Text, 
@@ -63,7 +63,7 @@ export type PromptVariablesLut = {
 
 
 export const promptProviderVariableParsers: {
-  [K in keyof PromptVariablesLut]: (app: App, fm: any) => PromptVariablesLut[K];
+  [K in keyof PromptVariablesLut]: (app: App, fm: PromptFm) => PromptVariablesLut[K];
 } = {
   [PromptType.text]: parseTextPromptFrontmatter,
   [PromptType.number]: parseNumberPromptFrontmatter,

@@ -4,7 +4,7 @@ import recipeSchema from "../../recipeSchema.yaml";
 // Reads the spellings, type and default of every property from recipeSchema.yaml.
 // Must not import obsidian, because esbuild.config.mjs also runs this file to check the schema when building.
 
-type Frontmatter = { [key: string]: any };
+export type Frontmatter = { [key: string]: unknown };
 
 export type ValueType =
   | "text"
@@ -19,13 +19,13 @@ type ValueSchema = {
   type: ValueType,
   options: string[],
   required: boolean,
-  default: any,
+  default: string | number | boolean | undefined,
 }
 
 export type PropertySchema = ValueSchema & {
   canonicalName: string,  // the first spelling with all of its optional parts
   spellings: string[],
-  schemaFm: any,
+  schemaFm: unknown,
 }
 
 export type FMSchemaPart = {
@@ -33,14 +33,14 @@ export type FMSchemaPart = {
   properties: PropertySchema[],
   bySpelling: Map<string, PropertySchema>,
   byCanonicalName: { [name: string]: PropertySchema },
-  defaults: { [name: string]: any },
+  defaults: Frontmatter,
 }
 
-function isObject( value: any ): value is Frontmatter {
+function isObject( value: unknown ): value is Frontmatter {
   return typeof value === "object" && value !== null && !( value instanceof Array );
 }
 
-function isUnset( value: any ): boolean {
+function isUnset( value: unknown ): boolean {
   return value === undefined || value === null || value === "";
 }
 
@@ -49,11 +49,15 @@ export function toSnakeCase( name: string ): string {
 }
 
 // Handle all the possible truthy/falsy types in FM
-export function fmIsTrue( value: any, defaultValue: boolean | null = false ): boolean | undefined {
+export function fmIsTrue( value: unknown, defaultValue: boolean | null = false ): boolean | undefined {
   if ( isUnset( value ))
     return defaultValue ?? undefined;
 
-  return typeof value === "boolean" ? value : value?.[0]?.toUpperCase?.() === "T";
+  if ( typeof value === "boolean" )
+    return value;
+
+  const firstCharacter = ( value as { [index: number]: unknown } )[0];
+  return typeof firstCharacter === "string" && firstCharacter.toUpperCase() === "T";
 }
 
 // #region Schema parsing
@@ -76,7 +80,7 @@ function expandOptionalParts( spelling: string ): string[] {
 }
 
 // Reads how the schema describes a value: "!text", "true|false (false)", "path|name (path)"
-function parseValueSchema( schemaValue: any, what: string ): ValueSchema {
+function parseValueSchema( schemaValue: unknown, what: string ): ValueSchema {
   if ( schemaValue instanceof Array )
     return { type: "list", options: [], required: false, default: undefined };
 
@@ -192,26 +196,104 @@ const recipeSchemaPart = parseNestedSchemaPart( noteSchemaPart, "note_recipes", 
 
 export const schema = {
   note: noteSchemaPart,
-  recipe: recipeSchemaPart,
+  recipe: recipeSchemaPart as FMSchemaPart & { defaults: RecipeDefaults },
   // The prompts of a variation are the same as the prompts of a recipe, so the schema only writes them out once
   variation: parseNestedSchemaPart( recipeSchemaPart, "variations", "variation", [ recipeSchemaPart.byCanonicalName.with_prompts ]),
-  prompt: parseNestedSchemaPart( recipeSchemaPart, "with_prompts", "prompt" ),
+  prompt: parseNestedSchemaPart( recipeSchemaPart, "with_prompts", "prompt" ) as FMSchemaPart & { defaults: PromptDefaults },
   make_for: parseNestedSchemaPart( recipeSchemaPart, "make_for", "make_for" ),
 };
 
 // These defaults are added by the code when a recipe is used (see withPromptDefaults and runRecipeWithSelection),
 // so the build fails if the schema stops giving one of them.
-const DEFAULTS_THAT_THE_CODE_USES: { [schemaPart in keyof typeof schema]?: string[] } = {
-  recipe: [ "with_name", "in_folder", "replaces_selection_with" ],
-  prompt: [ "of_type", "is_required", "uses_selection", "that_prompts", "described_as", "note_output_format", "folder_output_format" ],
+const RECIPE_DEFAULTS_THAT_THE_CODE_USES = [ "with_name", "in_folder", "replaces_selection_with" ] as const;
+const PROMPT_DEFAULTS_THAT_THE_CODE_USES = [ "of_type", "is_required", "uses_selection", "that_prompts", "described_as", "note_output_format", "folder_output_format" ] as const;
+
+type RecipeDefaults = Required<Pick<RecipeFm, typeof RECIPE_DEFAULTS_THAT_THE_CODE_USES[number]>>;
+type PromptDefaults = Required<Pick<PromptFm, typeof PROMPT_DEFAULTS_THAT_THE_CODE_USES[number]>>;
+
+const DEFAULTS_THAT_THE_CODE_USES: { [schemaPart in keyof typeof schema]?: readonly string[] } = {
+  recipe: RECIPE_DEFAULTS_THAT_THE_CODE_USES,
+  prompt: PROMPT_DEFAULTS_THAT_THE_CODE_USES,
 };
 
 for ( const [ schemaPartName, names ] of Object.entries( DEFAULTS_THAT_THE_CODE_USES )) {
   const schemaPart = schema[schemaPartName as keyof typeof schema];
-  const missing = names.filter( name => schemaPart.defaults[name] === undefined );
+  const missing = names.filter( name => schemaPart.byCanonicalName[name]?.default === undefined );
   if ( missing.length > 0 )
     throw new Error(`recipeSchema.yaml: ${schemaPart.displayName} has to give a default for: ${missing.join(", ")}\nA default goes after the type, in brackets: "text (./)"`);
 }
+
+// #endregion
+
+// #region Value types
+
+// The values that readValues gives for each part of recipeSchema.yaml, under their canonical names
+
+type HidableFm = {
+  hidden?: boolean,
+  disabled?: boolean,
+};
+
+export type NewNoteFm = {
+  with_name?: string,
+  in_folder?: string,
+  with_template?: string,
+  replaces_selection_with?: string,
+  with_prompts?: unknown[],
+};
+
+export type NoteFm = {
+  note_recipes_import_from?: string[],
+  note_recipes?: unknown[],
+};
+
+export type RecipeFm = NewNoteFm & HidableFm & {
+  make_a: string,
+  make_for?: unknown,  // the name of a note filter set, or MakeForFm
+  variations?: unknown[],
+};
+
+export type VariationFm = NewNoteFm & HidableFm & {
+  called: string,
+};
+
+export type NoteRulesFm = {
+  filter_set_name?: string,
+  include_path_name?: string,
+  exclude_path_name?: string,
+  include_note_name?: string,
+  exclude_note_name?: string,
+  include_tags?: string,
+  exclude_tags?: string,
+};
+
+export type MakeForFm = NoteRulesFm & {
+  vault_root?: boolean,
+};
+
+export type PromptFm = HidableFm & NoteRulesFm & {
+  called: string,
+  of_type?: string,
+  is_required?: boolean,
+  that_prompts?: string,
+  described_as?: string,
+  is_initially?: string,
+  uses_selection?: boolean,
+  hinted_as?: string,
+  matches_regex?: string,
+  is_over?: number,
+  is_under?: number,
+  is_after?: string,
+  is_before?: string,
+  format?: string,
+  note_output_format?: string,
+  include_folder_name?: string,
+  exclude_folder_name?: string,
+  in_folder?: string,
+  at_depth?: number,
+  includes_roots?: boolean,
+  folder_output_format?: string,
+};
 
 // #endregion
 
@@ -257,7 +339,7 @@ function withCanonicalNames( fm: Frontmatter, schemaPart: FMSchemaPart ): Frontm
   return canonicalFM;
 }
 
-function normaliseList( list: any, normaliseItem: ( item: any ) => any ): any {
+function normaliseList( list: unknown, normaliseItem: ( item: unknown ) => unknown ): unknown {
   return list instanceof Array ? list.map( normaliseItem ) : list;
 }
 
@@ -265,7 +347,7 @@ const PROMPT_TYPE_SPELLINGS: { [spelling: string]: string } = {
   date: "natural_date",
 };
 
-function normalisePrompt( prompt: any ): any {
+function normalisePrompt( prompt: unknown ): unknown {
   if ( ! isObject( prompt ))
     return prompt;
 
@@ -286,14 +368,14 @@ function withNormalisedPrompts( item: Frontmatter ): Frontmatter {
   return item;
 }
 
-function normaliseVariation( variation: any ): any {
+function normaliseVariation( variation: unknown ): unknown {
   if ( ! isObject( variation ))
     return variation;
 
   return withNormalisedPrompts( withCanonicalNames( variation, schema.variation ));
 }
 
-function normaliseRecipe( recipe: any ): any {
+function normaliseRecipe( recipe: unknown ): unknown {
   if ( ! isObject( recipe ))
     return recipe;
 
@@ -320,7 +402,7 @@ export function normaliseFrontmatter( frontmatter: Frontmatter ): Frontmatter {
 }
 
 // A property that is not written stays unset, so that it does not override anything when recipes are combined
-function readValue( property: PropertySchema, value: any, schemaPart: FMSchemaPart ): any {
+function readValue( property: PropertySchema, value: unknown, schemaPart: FMSchemaPart ): unknown {
   const wrongType = ( expected: string ) =>
     console.warn(`The ${schemaPart.displayName} property ${property.canonicalName} should be ${expected}, but it is ${JSON.stringify( value )}`);
 
@@ -336,7 +418,7 @@ function readValue( property: PropertySchema, value: any, schemaPart: FMSchemaPa
       if ( isUnset( value ))
         return undefined;
 
-      const number = parseFloat( value );
+      const number = parseFloat( String( value ));
       if ( Number.isNaN( number )) {
         wrongType("a number");
         return undefined;
@@ -371,7 +453,8 @@ function readValue( property: PropertySchema, value: any, schemaPart: FMSchemaPa
       if ( isUnset( value ))
         return undefined;
 
-      const items = ( value instanceof Array ? value : [ value ])
+      const written: unknown[] = value instanceof Array ? value : [ value ];
+      const items = written
         .filter( item => ! isUnset( item ))
         .map( item => typeof item === "number" || typeof item === "boolean" ? String( item ) : item );
 
@@ -390,7 +473,7 @@ function readValue( property: PropertySchema, value: any, schemaPart: FMSchemaPa
 }
 
 // Expects an item where the properties already have their canonical names, see normaliseFrontmatter
-export function readValues( item: any, schemaPart: FMSchemaPart ): Frontmatter {
+export function readValues( item: unknown, schemaPart: FMSchemaPart ): Frontmatter {
   if ( ! isObject( item ))
     return {};
 

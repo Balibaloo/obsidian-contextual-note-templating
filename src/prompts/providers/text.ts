@@ -1,12 +1,13 @@
 import { App, Notice } from "obsidian";
 import { Prompt } from "..";
 import { GenericInputPrompt } from "../suggest";
+import { PromptFm } from "src/recipes/schema";
 
 export type PromptVariables_Text = {
   regex ?: string,
 };
 
-export const parseTextPromptFrontmatter = (app: App, fm:any) => ({
+export const parseTextPromptFrontmatter = (app: App, fm: PromptFm) => ({
   regex: fm.matches_regex,
 })
 

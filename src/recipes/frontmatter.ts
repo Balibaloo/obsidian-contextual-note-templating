@@ -13,6 +13,7 @@ import {
 } from "../prompts";
 
 import { schema, FMSchemaPart, normaliseFrontmatter, readValues, fmIsTrue, toSnakeCase } from "./schema";
+import { NoteFm, RecipeFm, VariationFm, PromptFm, MakeForFm, NewNoteFm } from "./schema";
 import { DEFAULT_PROMPT_VARIABLES_NOTE, parseNotePromptFrontmatter } from "src/prompts/providers/note";
 
 export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
@@ -55,9 +56,9 @@ export async function getFrontmatterProblem( app: App, note: TFile ): Promise<Fr
 }
 
 function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Recipe[] {
-  const newRecipes: Recipe[] = (fm?.note_recipes || []).map((rFm: any): Recipe => {
-    fmValidateRecipe( rFm );
-    const r = readValues( rFm, schema.recipe );
+  const newRecipes: Recipe[] = (fm?.note_recipes || []).map((rFm: unknown): Recipe => {
+    fmValidateRecipe( rFm as FrontMatterCache );
+    const r = readValues( rFm, schema.recipe ) as RecipeFm;
     return {
       name: r.make_a,
       hidden: r.hidden,
@@ -71,10 +72,10 @@ function getRecipesFromFM(app: App, fm: FrontMatterCache, sourceFile: TFile): Re
   return newRecipes;
 }
 
-function getVariatiosFromFM(app: App, fm: FrontMatterCache): Variation[] {
-  return (fm?.variations || []).map((vFm: any): Variation => {
-    fmValidateVariation( vFm );
-    const v = readValues( vFm, schema.variation );
+function getVariatiosFromFM(app: App, fm: RecipeFm): Variation[] {
+  return (fm?.variations || []).map((vFm: unknown): Variation => {
+    fmValidateVariation( vFm as FrontMatterCache );
+    const v = readValues( vFm, schema.variation ) as VariationFm;
     return {
       name: v.called,
       hidden: v.hidden,
@@ -84,15 +85,8 @@ function getVariatiosFromFM(app: App, fm: FrontMatterCache): Variation[] {
   }).filter(( t: Variation ) => ! t.disabled );
 }
 
-function getNewNoteProperties(app: App, normalFm: {
-  with_name?: string,
-  in_folder?: string,
-  with_template?: string,
-  replaces_selection_with?: string,
-  make_for?: string | { [name: string]: any } | null,
-  with_prompts?: any[],
-}): NewNoteProperties {
-  const makeFor = readValues( normalFm.make_for, schema.make_for );
+function getNewNoteProperties(app: App, normalFm: NewNoteFm & { make_for?: unknown }): NewNoteProperties {
+  const makeFor = readValues( normalFm.make_for, schema.make_for ) as MakeForFm;
 
   return {
     output_filename: normalFm.with_name,
@@ -119,10 +113,10 @@ function getNewNoteProperties(app: App, normalFm: {
 // This lets a prompt with the same name in another recipe or variation change only the properties that it writes.
 // The values are read as the types that recipeSchema.yaml gives them, so true|false and number properties need no handling here.
 
-function getPromptsFromFM(app: App, fm: FrontMatterCache): PartialPrompt[] {
-  return (fm?.with_prompts || []).map((pFm: any): PartialPrompt => {
-    fmValidatePrompt( pFm );
-    const p = readValues( pFm, schema.prompt );
+function getPromptsFromFM(app: App, fm: NewNoteFm): PartialPrompt[] {
+  return (fm?.with_prompts || []).map((pFm: unknown): PartialPrompt => {
+    fmValidatePrompt( pFm as FrontMatterCache );
+    const p = readValues( pFm, schema.prompt ) as PromptFm;
 
     const basePrompt: PartialPrompt = {
       name: p.called,
@@ -161,7 +155,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
     visited = visited || new Array<string>();
 
     // Resolve note import contents
-    const importsPaths: string[] = readValues( fm, schema.note ).note_recipes_import_from ?? [];
+    const importsPaths: string[] = ( readValues( fm, schema.note ) as NoteFm ).note_recipes_import_from ?? [];
 
     let fmImports = {}
     for (let path of importsPaths) {
@@ -205,8 +199,9 @@ export function resolvePathRelativeToAbstractFile(path: string | void, projectFi
 }
 
 // To be able to merge multiple types of named objects
-function getNamedItemName( item: any ): string | undefined {
-  return item?.name ?? item?.make_a ?? item?.called;
+function getNamedItemName( item: unknown ): string | undefined {
+  const named = item as { name?: string, make_a?: string, called?: string } | null | undefined;
+  return named?.name ?? named?.make_a ?? named?.called;
 }
 
 // Removes disabled recipes, variations and prompts from frontmatter
@@ -229,15 +224,15 @@ function withoutDisabledItems<T = disablalble | disablalble[] >( value: T ): T {
 }
 
 // https://stackoverflow.com/questions/27936772/how-to-deep-merge-instead-of-shallow-merge
-export function namedObjectDeepMerge(obj1: any, obj2: any) {
-  const clone1 = structuredClone(obj1);
-  const clone2 = structuredClone(obj2);
+export function namedObjectDeepMerge<T>(obj1: T, obj2: unknown): T {
+  const clone1: unknown = structuredClone(obj1);
+  const clone2: unknown = structuredClone(obj2);
 
   if (clone2 instanceof Array && clone1 instanceof Array) {
     // merge same name items, push new items 
-    clone2.forEach((item: any) => {
+    clone2.forEach((item: unknown) => {
       const itemName = getNamedItemName(item);
-      const sharedIndex = clone1.findIndex((v: any) => itemName && getNamedItemName(v) === itemName);
+      const sharedIndex = clone1.findIndex((v: unknown) => itemName && getNamedItemName(v) === itemName);
       if (sharedIndex === -1)
         return clone1.push(item);
 
@@ -245,15 +240,18 @@ export function namedObjectDeepMerge(obj1: any, obj2: any) {
     })
   } else if (clone2 instanceof Object && clone1 instanceof Object) {
     // Merge items by key
-    for (let key in clone2) {
-      clone1[key] = namedObjectDeepMerge(clone1[key], clone2[key]);
+    const merged = clone1 as { [key: string]: unknown };
+    const added = clone2 as { [key: string]: unknown };
+    for (let key in added) {
+      merged[key] = namedObjectDeepMerge(merged[key], added[key]);
     }
   } else {
     // Else primitive value
-    return ![null, "", undefined].includes(clone2) ? clone2 : clone1;
+    const isUnset = clone2 === null || clone2 === "" || clone2 === undefined;
+    return ( isUnset ? clone1 : clone2 ) as T;
   }
 
-  return clone1;
+  return clone1 as T;
 };
 
 function fmValidateRecipe( fm:FrontMatterCache ){

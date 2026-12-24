@@ -2,28 +2,28 @@ import { App, Notice, TFolder } from "obsidian";
 import { getRelativePath, Prompt } from "..";
 import { getFilteredOpener } from "../../dependencies";
 import { FilteredOpenerMissingNotice } from "src/notice";
-import { schema } from "src/recipes/schema";
+import { schema, PromptFm } from "src/recipes/schema";
 
 export type PromptVariables_Folder = {
-  root_folder: string,
-  depth: number,
+  root_folder?: string,
+  depth?: number,
   include_roots?: boolean,
-  filter_set_name: string,
-  include_path_name: string,
-  exclude_path_name: string,
-  include_folder_name: string,
-  exclude_folder_name: string,
-  folder_output_format: string,
+  filter_set_name?: string,
+  include_path_name?: string,
+  exclude_path_name?: string,
+  include_folder_name?: string,
+  exclude_folder_name?: string,
+  folder_output_format?: string,
 };
 
-export const parseFolderPromptFrontmatter = (app: App, fm:any) => ({
+export const parseFolderPromptFrontmatter = (app: App, fm: PromptFm): PromptVariables_Folder => ({
   root_folder: fm.in_folder,
   depth: fm.at_depth,
   include_roots: fm.includes_roots,
-  filter_set_name: fm.filter_set_name ?? fm.folder_filter_set_name,
-  include_path_name: fm.include_path_name ?? fm.path_name,
+  filter_set_name: fm.filter_set_name,
+  include_path_name: fm.include_path_name,
   exclude_path_name: fm.exclude_path_name,
-  include_folder_name: fm.include_folder_name ?? fm.folder_name,
+  include_folder_name: fm.include_folder_name,
   exclude_folder_name: fm.exclude_folder_name,
   folder_output_format: fm.folder_output_format,
 })

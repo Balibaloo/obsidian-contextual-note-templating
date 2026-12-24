@@ -1,6 +1,7 @@
 import { App, Notice } from "obsidian";
 import { Prompt } from "..";
 import { GenericInputPrompt } from "../suggest";
+import { PromptFm } from "src/recipes/schema";
 import { getNaturalLanguageDates } from "../../dependencies";
 
 export type PromptVariables_NaturalDate = {
@@ -9,7 +10,7 @@ export type PromptVariables_NaturalDate = {
   format?: string,
 };
 
-export const parseNaturalDatePromptFrontmatter = (app: App, fm: any) => {
+export const parseNaturalDatePromptFrontmatter = (app: App, fm: PromptFm) => {
   const datePrompt:PromptVariables_NaturalDate = {
     after: fm.is_after,
     before: fm.is_before,

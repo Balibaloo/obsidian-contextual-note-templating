@@ -1,6 +1,7 @@
 import { App, Notice } from "obsidian";
 import { Prompt } from "..";
 import { GenericInputPrompt } from "../suggest";
+import { PromptFm } from "src/recipes/schema";
 
 
 export type PromptVariables_Number = {
@@ -8,7 +9,7 @@ export type PromptVariables_Number = {
   max?: number,
 };
 
-export const parseNumberPromptFrontmatter = (app: App, fm: any) => ({
+export const parseNumberPromptFrontmatter = (app: App, fm: PromptFm) => ({
   min: fm.is_over,
   max: fm.is_under,
 })
