@@ -3,14 +3,9 @@ import PTPlugin from "../main";
 import { Recipe as Recipe, FrontmatterProblem, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
 import { getRecipeVariation } from "../variations";
-import { FilteredOpenerMissingNotice } from "src/notice";
+import { FilteredOpenerMissingError } from "src/notice";
 import { getFilteredOpener } from "src/dependencies";
 import { schema } from "./schema";
-
-type NoteDestination = {
-  destinationFolder:string,
-  destinationFilename:string,
-}
 
 class RecipeSuggestModal extends FuzzySuggestModal<Recipe> {
 	constructor(app: App, items: Recipe[], callback: (item: Recipe) => void) {
@@ -87,7 +82,7 @@ async function getRecipeTarget( plugin:PTPlugin, recipe:Recipe ) :Promise<TAbstr
 
     const filteredOpener = getFilteredOpener(plugin.app);
     if ( ! filteredOpener )
-      throw new FilteredOpenerMissingNotice();
+      throw new FilteredOpenerMissingError("Error: The Filtered Opener plugin is not installed");
 
     const selectedNote = await filteredOpener.api_getNote({
       name: targetNoteSet.filter_set_name,

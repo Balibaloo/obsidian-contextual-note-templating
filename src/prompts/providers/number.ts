@@ -21,7 +21,6 @@ export async function getNumberPromptValue(app: App, prompt: Prompt&PromptVariab
 
     const minString = prompt.min ? `${prompt.min} <= ` : "";
     const maxString = prompt.max ? ` <= ${prompt.max}` : "";
-    const placeholderString = prompt.placeholder || minString + prompt.name + maxString;
 
     try {
       existingValue = await GenericInputPrompt.Prompt(app, prompt,

@@ -1,6 +1,6 @@
 import { Notice, Plugin, TFile } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
-import { FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
+import { FilteredOpenerMissingError, FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
 import { getFilteredOpener } from './dependencies';
 import { 
 	Recipe,
@@ -15,6 +15,11 @@ import {
 const NOTICE_TIMEOUT = 10_000;
 
 function showError( e: unknown ) {
+	if ( e instanceof FilteredOpenerMissingError ) {
+		new FilteredOpenerMissingNotice();
+		return;
+	}
+
 	// Skip if error is empty or already a notice
 	if ( ! e || e instanceof Notice )
 		return;
@@ -47,7 +52,7 @@ export default class PTPlugin extends Plugin {
 				try {
 					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
-					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes );
 					const chosenRecipes = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
 					if ( ! chosenRecipes )
 						return;
@@ -116,7 +121,7 @@ export default class PTPlugin extends Plugin {
 				try {
 					await this.reloadCommonRecipes();
 					const noteRecipes = await getRecipesFromTFile(this.app, recipeNote);
-					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes ) as Recipe[];
+					const noteRecipesWithCommonRecipes = namedObjectDeepMerge( this.settings.recipes, noteRecipes );
 					const chosenRecipe = await choseRecipe( noteRecipesWithCommonRecipes, await getFrontmatterProblem( this.app, recipeNote ));
 					if ( ! chosenRecipe )
 						return;

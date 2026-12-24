@@ -40,7 +40,7 @@ export async function getFrontmatterProblem( app: App, note: TFile ): Promise<Fr
   let properties: unknown;
   try {
     properties = parseYaml( yamlText );
-  } catch (e) {
+  } catch {
     return { message: `The properties of "${note.basename}" are invalid, so they cannot be read`, blocksRecipes: hidesRecipes };
   }
 
@@ -142,47 +142,41 @@ function getPromptsFromFM(app: App, fm: NewNoteFm): PartialPrompt[] {
 
 
 async function getFrontmatter(app: App, note: TFile, visited: string[]| null = null): Promise<FrontMatterCache> {
-  return new Promise(async (resolve, reject) => {
-    
-    // Normalize properties to their unique identiffying name 
-    const fullNoteFm = normaliseFrontmatter( app.metadataCache.getFileCache(note)?.frontmatter || {} );
 
-    // Remove disabled items
-    const fm = fullNoteFm.note_recipes !== undefined 
-      ? { ...fullNoteFm, note_recipes: withoutDisabledItems( fullNoteFm.note_recipes ) }
-      : fullNoteFm;
-    
-    visited = visited || new Array<string>();
+  // Normalize properties to their unique identiffying name 
+  const fullNoteFm = normaliseFrontmatter( app.metadataCache.getFileCache(note)?.frontmatter || {} );
 
-    // Resolve note import contents
-    const importsPaths: string[] = ( readValues( fm, schema.note ) as NoteFm ).note_recipes_import_from ?? [];
+  // Remove disabled items
+  const fm = fullNoteFm.note_recipes !== undefined 
+    ? { ...fullNoteFm, note_recipes: withoutDisabledItems( fullNoteFm.note_recipes ) }
+    : fullNoteFm;
+  
+  visited = visited || new Array<string>();
 
-    let fmImports = {}
-    for (let path of importsPaths) {
-      const resolvedPath = resolvePathRelativeToAbstractFile(path, note) + ".md";
-      const importFile = app.vault.getAbstractFileByPath(resolvedPath);
+  // Resolve note import contents
+  const importsPaths: string[] = ( readValues( fm, schema.note ) as NoteFm ).note_recipes_import_from ?? [];
 
-      // Check for circular imports
-      if (visited.contains(resolvedPath)){
-        console.error("Error: Circular dependency of",resolvedPath,"in", visited);
-        return reject(new Error(`Error getting frontmatter: \nCircular import of ${path} in ${note.name}`));
-      }
+  let fmImports = {}
+  for (let path of importsPaths) {
+    const resolvedPath = resolvePathRelativeToAbstractFile(path, note) + ".md";
+    const importFile = app.vault.getAbstractFileByPath(resolvedPath);
 
-      if (!(importFile instanceof TFile)) {
-        console.error("Error: importing non-note",resolvedPath);
-        continue;
-      }
-
-      try {
-        const fmI = await getFrontmatter(app, importFile, [...visited, resolvedPath])
-        fmImports = namedObjectDeepMerge(fmImports, fmI);
-      } catch (e){
-        reject(e instanceof Error ? e : new Error(String(e)))
-      }
+    // Check for circular imports
+    if (visited.contains(resolvedPath)){
+      console.error("Error: Circular dependency of",resolvedPath,"in", visited);
+      throw new Error(`Error getting frontmatter: \nCircular import of ${path} in ${note.name}`);
     }
 
-    resolve(namedObjectDeepMerge(fmImports, fm));
-  })
+    if (!(importFile instanceof TFile)) {
+      console.error("Error: importing non-note",resolvedPath);
+      continue;
+    }
+
+    const fmI = await getFrontmatter(app, importFile, [...visited, resolvedPath])
+    fmImports = namedObjectDeepMerge(fmImports, fmI);
+  }
+
+  return namedObjectDeepMerge(fmImports, fm);
 }
 
 

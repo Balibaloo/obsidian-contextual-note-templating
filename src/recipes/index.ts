@@ -1,4 +1,3 @@
-import { TAbstractFile } from "obsidian";
 import { PartialPrompt } from "../prompts";
 import { Variation } from "../variations";
 import { getRecipesFromTFile,  resolvePathRelativeToAbstractFile, namedObjectDeepMerge, getFrontmatterProblem } from "./frontmatter";

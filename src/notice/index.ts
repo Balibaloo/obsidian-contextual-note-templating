@@ -17,6 +17,9 @@ export class FilteredOpenerMissingNotice extends Notice {
 }
 
 
+export class FilteredOpenerMissingError extends Error {}
+
+
 // Min version needed for settings integration
 export const FILTERED_OPENER_MINIMUM_VERSION = "1.4.1";
 

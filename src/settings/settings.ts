@@ -102,7 +102,7 @@ export class PTSettingTab extends PluginSettingTab {
 
               try{
                 newNoteFilterSet = await filteredOpener.api_makeNewNoteFilterSet()
-              } catch(e){
+              } catch {
                 this.refreshDisplay();
                 return;
               }
