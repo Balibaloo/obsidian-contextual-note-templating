@@ -40,3 +40,9 @@ input[type].requiredInput:active {
 .cnt-readme-link {
   color: var(--interactive-accent-hover);
 }
+
+/* The row that holds the Filtered Opener inputs in the settings tab */
+.setting-item.cnt-filter-set-editor {
+  display: block;
+  padding: 0;
+}

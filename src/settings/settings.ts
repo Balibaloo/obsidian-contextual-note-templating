@@ -1,4 +1,4 @@
-import { App, Notice, PaneType, PluginSettingTab, Setting, normalizePath } from "obsidian";
+import { App, Notice, PaneType, PluginSettingTab, Setting, SettingDefinitionItem, normalizePath, requireApiVersion } from "obsidian";
 import PTPlugin from "../main";
 import { PTSettings } from ".";
 import { FilteredOpenerMissingNotice, FilteredOpenerOutdatedNotice, isFilteredOpenerOutdated } from "src/notice";
@@ -26,179 +26,261 @@ export class PTSettingTab extends PluginSettingTab {
     this.plugin = plugin;
   }
 
+  // Obsidian 1.13 and newer draw the tab from getSettingDefinitions, older versions call display
   refreshDisplay(){
+    if ( requireApiVersion("1.13.0") ){
+      this.update();
+      return;
+    }
+
     this.hide();
     this.display();
   }
 
+  // For Obsidian 1.13 and newer, where the settings can be searched
+  getSettingDefinitions(): SettingDefinitionItem[] {
+    return this.getRows().map( row => ({
+      name: row.name,
+      desc: row.desc?.(),
+      visible: row.visible,
+      searchable: row.searchable,
+      render: ( setting: Setting ) => row.draw( setting, null ),
+    }));
+  }
+
+  // For Obsidian older than 1.13
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
 
-    new Setting(containerEl)
-      .setName('Common recipes note path')
-      .setDesc(descWithReadmeLink( "Path to the note that holds your ", "common recipes", "common-recipes" ))
-      .addText(text => 
-        
-        text.setPlaceholder('Path')
-        .setValue(this.plugin.settings.commonRecipesNotePath)
-        .onChange(async (value) => {
-          value = normalizePath(value);
-          this.plugin.settings.commonRecipesNotePath = value + (!value.endsWith(".md") ? ".md" : "");
-          await this.plugin.saveSettings();
-        })
+    for ( const row of this.getRows() ){
+      if ( row.visible && ! row.visible() )
+        continue;
 
-      );
+      const setting = new Setting(containerEl).setName( row.name );
+      if ( row.desc )
+        setting.setDesc( row.desc() );
 
-    
+      row.draw( setting, containerEl );
+    }
+  }
 
-    new Setting(containerEl)
-        .setName("Note Filter set")
-        .setDesc(descWithReadmeLink( "The list of notes you will see to chose from. See ", "Filtering the list of notes", "filter-the-list-of-notes-shown" ))
-        .addDropdown(async dropdown => {
-          // Get options from filtered opener plugin
-          const filteredOpener = getFilteredOpener(this.app);
-          const options : [string, string][] = ( filteredOpener?.api_getListOfNoteFilterSets() || [] )
-            .map( option => [option.name, option.name])
-          
-          // Reset filter set if no options
-          if (options.length === 0){
-            this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
-            await this.plugin.saveSettings();
+  // Both ways of drawing the tab use these rows, so they always show the same settings
+  private getRows(): SettingRow[] {
+    return [
+      {
+        name: "Common recipes note path",
+        desc: () => descWithReadmeLink( "Path to the note that holds your ", "common recipes", "common-recipes" ),
+        draw: setting => this.drawCommonRecipesNotePath( setting ),
+      },
+      {
+        name: "Note Filter set",
+        desc: () => descWithReadmeLink( "The list of notes you will see to chose from. See ", "Filtering the list of notes", "filter-the-list-of-notes-shown" ),
+        draw: setting => this.drawNoteFilterSet( setting ),
+      },
+      {
+        name: "Edit the note filter set",
+        searchable: false,
+        visible: () => this.plugin.settings.recipeNotesFilterSetName !== "" && getFilteredOpener(this.app) !== undefined,
+        draw: ( setting, tabEl ) => this.drawNoteFilterSetEditor( setting, tabEl ),
+      },
+      {
+        name: "Selection delimiters",
+        desc: () => descWithReadmeLink( "The set of characters that will be used to split the selection into separate values. Used with the ", "\"uses_selection\" prompt property", "use-selected-text-to-populate-prompts", "." ),
+        draw: setting => this.drawSelectionDelimiters( setting ),
+      },
+      {
+        name: "Open newly created notes",
+        desc: () => descWithReadmeLink( "See ", "opening the note after making it", "open-the-note-after-making-it" ),
+        draw: setting => this.drawOpenNewNotes( setting ),
+      },
+      {
+        name: "Open new notes when creating multiple notes?",
+        desc: () => descWithReadmeLink( "See ", "creating multiple notes", "create-multiple-notes-at-a-time" ),
+        draw: setting => this.drawOpenNewMultiNotes( setting ),
+      },
+    ];
+  }
+
+  private drawCommonRecipesNotePath( setting: Setting ){
+    setting.addText(text => 
+
+      text.setPlaceholder('Path')
+      .setValue(this.plugin.settings.commonRecipesNotePath)
+      .onChange(async (value) => {
+        value = normalizePath(value);
+        this.plugin.settings.commonRecipesNotePath = value + (!value.endsWith(".md") ? ".md" : "");
+        await this.plugin.saveSettings();
+      })
+
+    );
+  }
+
+  private drawNoteFilterSet( setting: Setting ){
+    setting.addDropdown(async dropdown => {
+      // Get options from filtered opener plugin
+      const filteredOpener = getFilteredOpener(this.app);
+      const options : [string, string][] = ( filteredOpener?.api_getListOfNoteFilterSets() || [] )
+        .map( option => [option.name, option.name])
+      
+      // Reset filter set if no options
+      if (options.length === 0){
+        this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
+        await this.plugin.saveSettings();
+      }
+
+      // Default filter set
+      options.unshift(["", "All notes"])
+
+      // Option to add new filter set
+      options.push(["+", "Add a filter set"])
+
+      // Reset filter set if not in options
+      if ( ! options.map( opt => opt[0]).includes( this.plugin.settings.recipeNotesFilterSetName )){
+        new Notice("Warning: Your note filter set is no longer in the list of options and has been reset", 0);
+        this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
+        await this.plugin.saveSettings();
+      }
+
+      dropdown.addOptions(Object.fromEntries(options));
+
+      dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+
+      dropdown.onChange(async v => {
+        let newNoteFilterSet = v;
+
+        if (v === "+"){
+          if ( ! filteredOpener ){
+            new FilteredOpenerMissingNotice();
+            dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+            return;
           }
 
-          // Default filter set
-          options.unshift(["", "All notes"])
-
-          // Option to add new filter set
-          options.push(["+", "Add a filter set"])
-
-          // Reset filter set if not in options
-          if ( ! options.map( opt => opt[0]).includes( this.plugin.settings.recipeNotesFilterSetName )){
-            new Notice("Warning: Your note filter set is no longer in the list of options and has been reset", 0);
-            this.plugin.settings.recipeNotesFilterSetName = DEFAULT_SETTINGS.recipeNotesFilterSetName;
-            await this.plugin.saveSettings();
+          if ( isFilteredOpenerOutdated( filteredOpener )){
+            new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
+            dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
+            return;
           }
 
-          dropdown.addOptions(Object.fromEntries(options));
-
-          dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
-
-          dropdown.onChange(async v => {
-            let newNoteFilterSet = v;
-
-            if (v === "+"){
-              if ( ! filteredOpener ){
-                new FilteredOpenerMissingNotice();
-                dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
-                return;
-              }
-
-              if ( isFilteredOpenerOutdated( filteredOpener )){
-                new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
-                dropdown.setValue(this.plugin.settings.recipeNotesFilterSetName);
-                return;
-              }
-
-              try{
-                newNoteFilterSet = await filteredOpener.api_makeNewNoteFilterSet()
-              } catch {
-                this.refreshDisplay();
-                return;
-              }
-            }
-
-            this.plugin.settings.recipeNotesFilterSetName = newNoteFilterSet;
-            await this.plugin.saveSettings();
+          try{
+            newNoteFilterSet = await filteredOpener.api_makeNewNoteFilterSet()
+          } catch {
             this.refreshDisplay();
-          });
+            return;
+          }
+        }
 
-          dropdown.selectEl.onClickEvent((ev) => {
-            if (!filteredOpener) {
-              new FilteredOpenerMissingNotice();
-            }
-          })
-        })
+        this.plugin.settings.recipeNotesFilterSetName = newNoteFilterSet;
+        await this.plugin.saveSettings();
+        this.refreshDisplay();
+      });
+
+      dropdown.selectEl.onClickEvent((ev) => {
+        if (!filteredOpener) {
+          new FilteredOpenerMissingNotice();
+        }
+      })
+    })
+  }
+
+  // Filtered Opener draws its own settings, so this row only gives them a place to go
+  private drawNoteFilterSetEditor( setting: Setting, tabEl: HTMLElement | null ){
+    // Obsidian 1.13 and newer only keep what is inside the row, so the row itself holds the inputs there.
+    // Older versions get them straight in the tab, as before
+    if ( tabEl )
+      setting.settingEl.remove();
 
     const filteredOpener = getFilteredOpener(this.app);
-    if (this.plugin.settings.recipeNotesFilterSetName !== "" && filteredOpener){
-      if ( isFilteredOpenerOutdated( filteredOpener )){
-        new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
-      } else {
-        filteredOpener.api_exposeNoteFilterSetInputs(
-          containerEl,
-          this.plugin.settings.recipeNotesFilterSetName,
-          "You can edit the selected note filter set here",
-          true,
-          true,
-          () => this.refreshDisplay()
-        );
-      }
+    if ( ! filteredOpener || this.plugin.settings.recipeNotesFilterSetName === "" )
+      return;
+
+    if ( isFilteredOpenerOutdated( filteredOpener )){
+      new FilteredOpenerOutdatedNotice( filteredOpener.manifest.version );
+      setting.setDesc(`Filtered Opener ${filteredOpener.manifest.version} is installed. Update it to edit the note filter set here.`);
+      return;
     }
 
-    new Setting(containerEl)
-      .setName("Selection delimiters")
-      .setDesc(descWithReadmeLink( "The set of characters that will be used to split the selection into separate values. Used with the ", "\"uses_selection\" prompt property", "use-selected-text-to-populate-prompts", "." ))
-      .addText(text => {
-        text.setValue(this.plugin.settings.selectionDelimiters)
-        text.onChange(async v => {
-          if (v === "") return;
-          this.plugin.settings.selectionDelimiters = v;
+    const editorEl = tabEl ?? setting.settingEl;
+    if ( ! tabEl ){
+      editorEl.empty();
+      editorEl.addClass("cnt-filter-set-editor");
+    }
+
+    filteredOpener.api_exposeNoteFilterSetInputs(
+      editorEl,
+      this.plugin.settings.recipeNotesFilterSetName,
+      "You can edit the selected note filter set here",
+      true,
+      true,
+      () => this.refreshDisplay()
+    );
+  }
+
+  private drawSelectionDelimiters( setting: Setting ){
+    setting.addText(text => {
+      text.setValue(this.plugin.settings.selectionDelimiters)
+      text.onChange(async v => {
+        if (v === "") return;
+        this.plugin.settings.selectionDelimiters = v;
+        await this.plugin.saveSettings();
+      })
+    })
+  }
+
+  private drawOpenNewNotes( setting: Setting ){
+    setting.addToggle( tg => {
+      tg.setTooltip("Yes/No")
+        .setValue(this.plugin.settings.showNewNotes)
+        .onChange( async v => {
+          this.plugin.settings.showNewNotes = v;
+          await this.plugin.saveSettings();
+          this.refreshDisplay();
+        })
+    }).addDropdown( dd => {
+      dd.setDisabled( ! this.plugin.settings.showNewNotes)
+        .addOptions({
+          "false": "in active window",
+          "tab": "in new tab",
+          "split": "in new split",
+          "window": "in new window",
+        })
+        .setValue( String(this.plugin.settings.showNewNotesStyle) )
+        .onChange(async v => {
+          let nv: PaneType|false;
+          if (v === "false") {
+            nv = false;
+          } else if (v === "tab" || v === "split" || v === "window") {
+            nv = v;
+          } else {
+            throw Error("Error: Unknown open new note style");
+          }
+
+          this.plugin.settings.showNewNotesStyle = nv;
           await this.plugin.saveSettings();
         })
-      })
-    
-    new Setting(containerEl)
-      .setName("Open newly created notes")
-      .setDesc(descWithReadmeLink( "See ", "opening the note after making it", "open-the-note-after-making-it" ))
-      .addToggle( tg => {
-        tg.setTooltip("Yes/No")
-          .setValue(this.plugin.settings.showNewNotes)
-          .onChange( async v => {
-            this.plugin.settings.showNewNotes = v;
-            await this.plugin.saveSettings();
-            this.hide();
-            this.display();
-          })
-      }).addDropdown( dd => {
-        dd.setDisabled( ! this.plugin.settings.showNewNotes)
-          .addOptions({
-            "false": "in active window",
-            "tab": "in new tab",
-            "split": "in new split",
-            "window": "in new window",
-          })
-          .setValue( String(this.plugin.settings.showNewNotesStyle) )
-          .onChange(async v => {
-            let nv: PaneType|false;
-            if (v === "false") {
-              nv = false;
-            } else if (v === "tab" || v === "split" || v === "window") {
-              nv = v;
-            } else {
-              throw Error("Error: Unknown open new note style");
-            }
+        
+    })
+  }
 
-            this.plugin.settings.showNewNotesStyle = nv;
-            await this.plugin.saveSettings();
-          })
-          
-      })
-    
-    new Setting(containerEl)
-      .setName("Open new notes when creating multiple notes?")
-      .setDesc(descWithReadmeLink( "See ", "creating multiple notes", "create-multiple-notes-at-a-time" ))
-      .addToggle( tg => {
-        tg.setValue( this.plugin.settings.showNewMultiNotes && this.plugin.settings.showNewNotes)
-          .setDisabled( ! this.plugin.settings.showNewNotes )
-          .onChange( async v => {
-            this.plugin.settings.showNewMultiNotes = v;
-            await this.plugin.saveSettings();
-          })
-      })
-
+  private drawOpenNewMultiNotes( setting: Setting ){
+    setting.addToggle( tg => {
+      tg.setValue( this.plugin.settings.showNewMultiNotes && this.plugin.settings.showNewNotes)
+        .setDisabled( ! this.plugin.settings.showNewNotes )
+        .onChange( async v => {
+          this.plugin.settings.showNewMultiNotes = v;
+          await this.plugin.saveSettings();
+        })
+    })
   }
 }
+
+type SettingRow = {
+  name: string,
+  desc?: () => DocumentFragment,
+  visible?: () => boolean,
+  searchable?: boolean,
+  draw: ( setting: Setting, tabEl: HTMLElement | null ) => void,
+};
 
 const README_URL = "https://github.com/Balibaloo/obsidian-contextual-note-templating/tree/master";
 
