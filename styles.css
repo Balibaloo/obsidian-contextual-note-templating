@@ -7,9 +7,14 @@
   color: var(--required);
 }
 
-.requiredInput{
-  border-color: var(--required) !important;
-  border-width: revert !important;
+/* Obsidian's own input styles are this specific, so the pseudo-classes are needed to win */
+input[type].requiredInput,
+input[type].requiredInput:hover,
+input[type].requiredInput:focus,
+input[type].requiredInput:focus-visible,
+input[type].requiredInput:active {
+  border-color: var(--required);
+  border-width: revert;
 }
 
 .modal-description {
