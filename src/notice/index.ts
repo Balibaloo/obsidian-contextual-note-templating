@@ -10,7 +10,7 @@ export class FilteredOpenerMissingNotice extends Notice {
 
     super(message, duration);
 
-    this.noticeEl.onClickEvent( ev => {
+    this.containerEl.onClickEvent( ev => {
       window.open("obsidian://show-plugin?id=filtered-opener")
     })
   }
@@ -31,7 +31,7 @@ export class FilteredOpenerOutdatedNotice extends Notice {
   constructor( installedVersion: string, duration = 18_000 ){
     super(`Error: The Filtered Opener plugin is outdated. Version ${installedVersion} is installed and ${FILTERED_OPENER_MINIMUM_VERSION} or newer is needed to add and edit note filter sets here.\nClick this message to update it from the community plugins tab.`, duration);
 
-    this.noticeEl.onClickEvent( ev => {
+    this.containerEl.onClickEvent( ev => {
       window.open("obsidian://show-plugin?id=filtered-opener")
     })
   }
@@ -72,7 +72,7 @@ export class PluginUpdatedNotice extends Notice {
   constructor( pluginName: string, onAcknowledge: () => void ){
     super(`${pluginName} has new features.\nClick this message to see what changed.`, 0);
 
-    this.noticeEl.onClickEvent( ev => {
+    this.containerEl.onClickEvent( ev => {
       onAcknowledge();
       window.open(RELEASES_URL);
     })

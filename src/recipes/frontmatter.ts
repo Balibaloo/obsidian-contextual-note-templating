@@ -162,7 +162,7 @@ async function getFrontmatter(app: App, note: TFile, visited: string[]| null = n
     const importFile = app.vault.getAbstractFileByPath(resolvedPath);
 
     // Check for circular imports
-    if (visited.contains(resolvedPath)){
+    if (visited.includes(resolvedPath)){
       console.error("Error: Circular dependency of",resolvedPath,"in", visited);
       throw new Error(`Error getting frontmatter: \nCircular import of ${path} in ${note.name}`);
     }
@@ -272,7 +272,7 @@ const OUTDATED_PROPERTIES = [
 function validateFmSchema( fm:FrontMatterCache, schemaPart:FMSchemaPart ){
   const name = schemaPart.displayName;
   const exampleKeys = schemaPart.properties.map( p => p.canonicalName );
-  const unknownKeys = Object.keys( fm ).filter( k => ! exampleKeys.contains(k))
+  const unknownKeys = Object.keys( fm ).filter( k => ! exampleKeys.includes(k))
 
   // Catch missing required keys
   const missingRequiredKeys = schemaPart.properties
