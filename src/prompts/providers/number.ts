@@ -28,7 +28,7 @@ export async function getNumberPromptValue(app: App, prompt: Prompt&PromptVariab
         , `Error: Please enter a number` + ((prompt.min || prompt.max) ? `in the range ${minString} x ${maxString}` : "")
       );
     } catch (e){
-      console.log(e);
+      console.error(e);
     }
     validateNumber(app, prompt, existingValue, true);
   }

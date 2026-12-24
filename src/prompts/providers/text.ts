@@ -21,7 +21,7 @@ export async function getTextPromptValue(app: App, prompt: Prompt&PromptVariable
         "Error: Please enter text" + (prompt.regex ? ` that matches the following regex "${prompt.regex}"` : "")
       );
     } catch (e){
-      console.log(e);
+      console.error(e);
     }
     validateText(app, prompt, existingValue, true);
   };

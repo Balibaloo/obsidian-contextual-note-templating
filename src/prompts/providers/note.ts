@@ -66,7 +66,7 @@ export async function getNotePromptValue( app:App, prompt:Prompt&PromptVariables
                   
       existingValue = selectedNote.path;
     } catch (e){
-      console.log(e);
+      console.error(e);
     }
     validateNote(app, prompt, existingValue, parentFolderPath, true);
   }

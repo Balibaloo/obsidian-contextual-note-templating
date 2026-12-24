@@ -56,7 +56,7 @@ export async function getFolderPromptValue( app:App, prompt:Prompt&PromptVariabl
       
       existingValue = newProjectFolder.path;
     } catch (e){
-      console.log(e);
+      console.error(e);
     }
     validateFolder(app, prompt, existingValue, parentFolderPath, true);
   }

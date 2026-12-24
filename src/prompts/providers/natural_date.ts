@@ -40,7 +40,7 @@ export async function getNaturalDatePromptValue(app: App, prompt: Prompt&PromptV
           + (prompt.before && prompt.after ? " and" : "")
           + (prompt.before ? ` before ${prompt.before}` : ""));
     } catch (e){
-      console.log(e);
+      console.error(e);
     }
 
     validateNaturalDate(app, prompt, existingValue, true);

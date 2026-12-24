@@ -227,8 +227,6 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
     return console.error("Error: Failed to get all prompt values");
   }
 
-  console.log("Gathered", gatheredValues);
-
   const newNoteFolderRelativePath = gatheredValues[ReservedPromptName.in_folder];
   const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractRecipeSource);
   if (!newNoteFolder){
