@@ -1,7 +1,8 @@
 import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from "node:module";
-import { YAMLPlugin } from "esbuild-yaml";
+import { readFile } from "node:fs/promises";
+import yaml from "js-yaml";
 
 const banner =
 `/*
@@ -11,6 +12,17 @@ if you want to view the source, please visit the github repository of this plugi
 `;
 
 const prod = (process.argv[2] === "production");
+
+// Bundle schema as json to avoid build time path variance for hash checks
+const yamlFiles = {
+	name: "yaml-files",
+	setup(build) {
+		build.onLoad({ filter: /\.ya?ml$/ }, async (args) => ({
+			contents: JSON.stringify(yaml.load(await readFile(args.path, "utf8"))),
+			loader: "json",
+		}));
+	},
+};
 
 // Reads recipeSchema.yaml with the plugin's own code before every build,
 // so that a spelling that belongs to two properties, or a type or default that cannot be read, fails the build
@@ -26,7 +38,7 @@ const checkRecipeSchema = {
 					format: "esm",
 					platform: "node",
 					logLevel: "silent",
-					plugins: [YAMLPlugin()],
+					plugins: [yamlFiles],
 				});
 				const code = Buffer.from(schemaReader.outputFiles[0].text).toString("base64");
 				await import(`data:text/javascript;base64,${code}`);
@@ -64,7 +76,7 @@ const context = await esbuild.context({
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	outfile: "main.js",
-	plugins: [checkRecipeSchema, YAMLPlugin()]
+	plugins: [checkRecipeSchema, yamlFiles]
 });
 
 if (prod) {
