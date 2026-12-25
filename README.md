@@ -3,10 +3,6 @@ A plugin for [Obsidian.md](https://obsidian.md)<br>
 Use [Recipes](#your-first-recipe) to make notes. **[Make notes for other notes](#using-recipes-across-all-of-your-notes)**. 
 <br>
 <br>
-<!-- work in file and folder pickers -->
-<!-- custom prompt interface -->
-
-<!-- Safe, doesn't write any existing notes -->
 
 https://github.com/user-attachments/assets/3f4400b7-643b-47c3-aec7-e710d6b331b5
 
@@ -27,8 +23,6 @@ https://github.com/user-attachments/assets/3f4400b7-643b-47c3-aec7-e710d6b331b5
     <ul><li><a href="#change-a-recipe-for-a-single-note">Change a recipe for a single note</a></li></ul>
     <li><a href="#common-recipes">Use common recipes from anywhere</a></li>
     <li><a href="#hide-or-disable-recipes">Hide and disable recipes</a></li>
-    <!-- <li><a href="#import-recipes-from-other-notes">Import recipes from other notes</a></li>
-    <li><a href="#filter-the-notes-you-can-choose-from">Filter the notes you can choose from</a></li> -->
   </ul></details>
 - <details><summary><strong>Making notes faster</strong></summary><ul>
   <li><a href="#hotkeys-for-recipes">Add Hotkeys for recipes</a></li>
@@ -53,8 +47,6 @@ https://github.com/user-attachments/assets/3f4400b7-643b-47c3-aec7-e710d6b331b5
   </ul></details>
 - [Other similar plugins](#similar-plugins)
 - [Roadmap](#roadmap)
-
-<!-- chapter intro summaries -->
 
 # Introduction
 Making a note always needs you to make these 3 decisions:<br>
@@ -90,8 +82,6 @@ Or if Obsidian is already installed on your device, you can [install by clicking
 
 
 If you have any questions, please feel free to [ask for help here](https://github.com/Balibaloo/obsidian-contextual-note-templating/discussions/7) or check out the [Troubleshooting](#troubleshooting) section.<br>
-
-<!-- This plugin also requires the [Filtered opener plugin](https://github.com/Balibaloo/obsidian-filtered-opener) to be installed but you can install it as required later.<br> -->
 
 # Basic concepts
 1) Your **notes hold [recipes](#your-first-recipe) to make other notes**.<br>
@@ -262,7 +252,7 @@ The next chapter covers another way to use the prompt values by adding a [templa
 First create a note and populate it with your template contents.<br>
 Here is a sample note called "Task template note":
 ```
-Task todo list:
+Task list:
 - [ ] Example
 ```
 
@@ -1073,8 +1063,6 @@ This is the common recipes note from my own vault, to copy from.
 - "project" asks for a folder to put the new Project in, with a [folder prompt](#folder-prompt).
 - "feedback request" asks for a person, with a [note prompt](#note-prompt).
 
-<!-- autofill date now? -->
-
 ```yaml
 ---
 note_recipes:
@@ -1617,7 +1605,6 @@ Contextual Note Templating (CNT) functionality compared to:
     - Each variable has its own configurable prompt and its type adds validation and post processing.
 - [Hotkeys for templates](https://github.com/Vinzent03/obsidian-hotkeys-for-templates):
   - Instead of creating hotkeys (commands) for each template, this plugin creates commands for each [recipe](#recipes).
-<!-- I don't understand what [Metatemplates](https://github.com/avirut/obsidian-metatemplates) does -->
 - [Templater](https://github.com/SilentVoid13/Templater): CNT does everything before a note is created, Templater does everything after a note is created. They are compatible and complementary together.
 
 # Roadmap
