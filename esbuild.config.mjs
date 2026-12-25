@@ -2,7 +2,7 @@ import esbuild from "esbuild";
 import process from "process";
 import { builtinModules } from "node:module";
 import { readFile } from "node:fs/promises";
-import yaml from "js-yaml";
+import { parse as parseYaml } from "yaml";
 
 const banner =
 `/*
@@ -18,7 +18,7 @@ const yamlFiles = {
 	name: "yaml-files",
 	setup(build) {
 		build.onLoad({ filter: /\.ya?ml$/ }, async (args) => ({
-			contents: JSON.stringify(yaml.load(await readFile(args.path, "utf8"))),
+			contents: JSON.stringify(parseYaml(await readFile(args.path, "utf8"))),
 			loader: "json",
 		}));
 	},
