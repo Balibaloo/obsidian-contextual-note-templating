@@ -229,16 +229,20 @@ export class PTSettingTab extends PluginSettingTab {
 
   private drawOpenNewNotes( setting: Setting ){
     setting.addToggle( tg => {
-      tg.setTooltip("Yes/No")
-        .setValue(this.plugin.settings.showNewNotes)
+      tg.setValue(this.plugin.settings.showNewNotes)
         .onChange( async v => {
           this.plugin.settings.showNewNotes = v;
           await this.plugin.saveSettings();
           this.refreshDisplay();
         })
+
+      if ( requireApiVersion("1.1.1") )
+        tg.setTooltip("Yes/No");
     }).addDropdown( dd => {
-      dd.setDisabled( ! this.plugin.settings.showNewNotes)
-        .addOptions({
+      // setDisabled needs Obsidian 1.2.3
+      dd.selectEl.disabled = ! this.plugin.settings.showNewNotes;
+
+      dd.addOptions({
           "false": "in active window",
           "tab": "in new tab",
           "split": "in new split",
@@ -265,11 +269,13 @@ export class PTSettingTab extends PluginSettingTab {
   private drawOpenNewMultiNotes( setting: Setting ){
     setting.addToggle( tg => {
       tg.setValue( this.plugin.settings.showNewMultiNotes && this.plugin.settings.showNewNotes)
-        .setDisabled( ! this.plugin.settings.showNewNotes )
         .onChange( async v => {
           this.plugin.settings.showNewMultiNotes = v;
           await this.plugin.saveSettings();
         })
+
+      if ( requireApiVersion("1.2.3") )
+        tg.setDisabled( ! this.plugin.settings.showNewNotes );
     })
   }
 }
