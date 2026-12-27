@@ -1,4 +1,4 @@
-import { Notice, Plugin, TFile } from 'obsidian';
+import { Notice, Plugin, TFile, requireApiVersion } from 'obsidian';
 import { DEFAULT_SETTINGS, PTSettings, PTSettingTab } from './settings';
 import { FilteredOpenerMissingError, FilteredOpenerMissingNotice, PluginUpdatedNotice, hasNewFeatures } from './notice';
 import { getFilteredOpener } from './dependencies';
@@ -31,9 +31,11 @@ function showError( e: unknown ) {
 export default class PTPlugin extends Plugin {
 	settings: PTSettings;
 
+	recipeCommandIds: string[] = [];
+
 	async onload() {
 		await this.loadSettings();
-		this.settings.recipes.forEach(i => this.createCommandForRecipe(i));
+		this.createCommandsForRecipes();
 
 		this.addSettingTab(new PTSettingTab(this.app, this));
 
@@ -135,12 +137,27 @@ export default class PTPlugin extends Plugin {
 
 	}
 
+	createCommandsForRecipes() {
+		const oldCommandIds = this.recipeCommandIds;
+		this.recipeCommandIds = [];
+		this.settings.recipes.forEach(i => this.createCommandForRecipe(i));
+
+		// Remove commands of renamed or deleted recipes
+		if ( requireApiVersion("1.7.2") ){
+			oldCommandIds
+				.filter(id => ! this.recipeCommandIds.includes(id))
+				.forEach(id => this.removeCommand(id));
+		}
+	}
+
 	createCommandForRecipe(recipe: Recipe) {
 		const normalizedRecipeName = recipe.name.toLowerCase()
 			.replaceAll(/[^\w\s]/g,"").replace(/\s+/g,' ').replace(/\s/g,'-');
 
+		const commandId = `create-${normalizedRecipeName}`;
+		this.recipeCommandIds.push(commandId);
 
-		this.addCommand({ id: `create-${normalizedRecipeName}`,
+		this.addCommand({ id: commandId,
 			name: `Create ${recipe.name}`,
 			callback: async () => {
 				try {
@@ -177,9 +194,7 @@ export default class PTPlugin extends Plugin {
 		this.settings.recipes.forEach(i => {
 			i.sourceNotePath = this.app.vault.getRoot().path
 		})
-		this.settings.recipes.forEach((recipe) => {
-			this.createCommandForRecipe(recipe);
-		});
+		this.createCommandsForRecipes();
 		
 		this.settings.pluginConfigured = true;
 		return this.saveSettings();
