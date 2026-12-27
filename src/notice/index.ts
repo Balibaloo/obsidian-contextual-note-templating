@@ -1,4 +1,15 @@
-import { Notice } from "obsidian";
+import { Notice, requireApiVersion } from "obsidian";
+
+
+function getNoticeEl( notice: Notice ): HTMLElement {
+  if ( requireApiVersion("1.8.7") ){
+    return notice.containerEl;
+  } else {
+    // Before Obsidian 1.8.7 there is only noticeEl, which is the notice or the message inside it
+    const { noticeEl } = notice as unknown as { noticeEl: HTMLElement };
+    return noticeEl.closest<HTMLElement>(".notice") ?? noticeEl;
+  }
+}
 
 
 export class FilteredOpenerMissingNotice extends Notice {
@@ -10,7 +21,7 @@ export class FilteredOpenerMissingNotice extends Notice {
 
     super(message, duration);
 
-    this.containerEl.onClickEvent( ev => {
+    getNoticeEl(this).onClickEvent( ev => {
       window.open("obsidian://show-plugin?id=filtered-opener")
     })
   }
@@ -31,7 +42,7 @@ export class FilteredOpenerOutdatedNotice extends Notice {
   constructor( installedVersion: string, duration = 18_000 ){
     super(`Error: The Filtered Opener plugin is outdated. Version ${installedVersion} is installed and ${FILTERED_OPENER_MINIMUM_VERSION} or newer is needed to add and edit note filter sets here.\nClick this message to update it from the community plugins tab.`, duration);
 
-    this.containerEl.onClickEvent( ev => {
+    getNoticeEl(this).onClickEvent( ev => {
       window.open("obsidian://show-plugin?id=filtered-opener")
     })
   }
@@ -72,7 +83,7 @@ export class PluginUpdatedNotice extends Notice {
   constructor( pluginName: string, onAcknowledge: () => void ){
     super(`${pluginName} has new features.\nClick this message to see what changed.`, 0);
 
-    this.containerEl.onClickEvent( ev => {
+    getNoticeEl(this).onClickEvent( ev => {
       onAcknowledge();
       window.open(RELEASES_URL);
     })
