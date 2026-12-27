@@ -1,4 +1,4 @@
-import { App, EditorPosition, EditorSelection, FuzzySuggestModal, Notice, TAbstractFile, TFile, TFolder } from "obsidian";
+import { App, Editor, EditorPosition, EditorSelection, FuzzySuggestModal, MarkdownView, Notice, PaneType, TAbstractFile, TFile, TFolder, WorkspaceLeaf, requireApiVersion } from "obsidian";
 import PTPlugin from "../main";
 import { Recipe as Recipe, FrontmatterProblem, getRecipesFromTFile, namedObjectDeepMerge, resolvePathRelativeToAbstractFile } from ".";
 import { ReservedPromptName, Prompt, getRelativePath, getPromptValues, withPromptDefaults } from "../prompts";
@@ -166,7 +166,7 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     .map( withPromptDefaults ) // defaults added here to avoid overriding during merging
     .filter(v => !v.hidden);
 
-  const selections:(EditorSelection|null)[] = plugin.app.workspace.activeEditor?.editor?.listSelections() ?? [ null ];
+  const selections:(EditorSelection|null)[] = getEditor(plugin.app)?.listSelections() ?? [ null ];
   const creatingMultipleNotes = selections.length > 1;
 
   for (let selection of selections){
@@ -198,7 +198,7 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
   let selectionValues = {};
   if ( selection ){
     const [selectionStart, selectionEnd] = getOrderedSelectionBounds(selection);
-    const selectionText = plugin.app.workspace.activeEditor?.editor?.getRange( selectionStart, selectionEnd ) || "";
+    const selectionText = getEditor(plugin.app)?.getRange( selectionStart, selectionEnd ) || "";
     const selectionSplit = selectionText.split(new RegExp(`[${plugin.settings.selectionDelimiters}]`,"g"))
       .map(v=>v.trim());
 
@@ -251,11 +251,11 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
     
     // TODO fix selection replacement when focus changes, when creating multiple files
     const [selectionStart, selectionEnd] = getOrderedSelectionBounds(selection);
-    plugin.app.workspace.activeEditor?.editor?.replaceRange( replacementText, selectionStart, selectionEnd );
+    getEditor(plugin.app)?.replaceRange( replacementText, selectionStart, selectionEnd );
   }
 
   if ( plugin.settings.showNewNotes && ( ! creatingMultipleNotes || plugin.settings.showNewMultiNotes) ){
-    const newLeaf = plugin.app.workspace.getLeaf( plugin.settings.showNewNotesStyle );
+    const newLeaf = getLeaf( plugin.app, plugin.settings.showNewNotesStyle );
     await newLeaf.openFile(newNote, { active: !creatingMultipleNotes });
   }
   // console.log("New note created:", newNotePathNameResolved);
@@ -275,6 +275,21 @@ export function getPromptsInsertedText(text: string, values:{[key: string]: stri
   return Object.keys(values).reduce((text, varName)=>
     text.replaceAll(new RegExp(`\\{\\{\\s*${escapeRegExp(varName)}\\s*\\}\\}`, "g"), values[varName])
     , text);
+}
+
+function getEditor( app:App ): Editor|undefined {
+  // activeEditor is missing in older Obsidian
+  return app.workspace.activeEditor?.editor ?? app.workspace.getActiveViewOfType(MarkdownView)?.editor;
+}
+
+function getLeaf( app:App, style:PaneType|false ): WorkspaceLeaf {
+  if ( requireApiVersion("0.16.0") ){
+    return app.workspace.getLeaf(style);
+  } else {
+    // No tabs before Obsidian 0.16, a new pane is opened instead
+    const activeLeaf = style === false ? app.workspace.getActiveViewOfType(MarkdownView)?.leaf : null;
+    return activeLeaf ?? app.workspace.createLeafInParent(app.workspace.rootSplit, 0);
+  }
 }
 
 function getOrderedSelectionBounds( selection:EditorSelection ):[ head:EditorPosition, tail:EditorPosition ]{ 
