@@ -1,4 +1,4 @@
-import { App, Notice, PaneType, PluginSettingTab, Setting, SettingDefinitionItem, normalizePath, requireApiVersion } from "obsidian";
+import { AbstractInputSuggest, App, Notice, PaneType, PluginSettingTab, Setting, SettingDefinitionItem, TFile, normalizePath, requireApiVersion } from "obsidian";
 import PTPlugin from "../main";
 import { PTSettings } from ".";
 import { FilteredOpenerMissingNotice, FilteredOpenerOutdatedNotice, isFilteredOpenerOutdated } from "src/notice";
@@ -103,7 +103,7 @@ export class PTSettingTab extends PluginSettingTab {
   }
 
   private drawCommonRecipesNotePath( setting: Setting ){
-    setting.addText(text => 
+    setting.addText(text => {
 
       text.setPlaceholder('Path')
       .setValue(this.plugin.settings.commonRecipesNotePath)
@@ -113,7 +113,8 @@ export class PTSettingTab extends PluginSettingTab {
         await this.plugin.saveSettings();
       })
 
-    );
+      suggestNotePaths( this.app, text.inputEl );
+    });
   }
 
   private drawNoteFilterSet( setting: Setting ){
@@ -277,6 +278,31 @@ export class PTSettingTab extends PluginSettingTab {
       if ( requireApiVersion("1.2.3") )
         tg.setDisabled( ! this.plugin.settings.showNewNotes );
     })
+  }
+}
+
+function suggestNotePaths( app: App, inputEl: HTMLInputElement ){
+  if ( requireApiVersion("1.4.10") ){
+    // Has to be in here, extending AbstractInputSuggest fails where it does not exist
+    class NotePathSuggest extends AbstractInputSuggest<TFile> {
+      getSuggestions( query: string ): TFile[] {
+        return app.vault.getMarkdownFiles()
+          .filter( file => file.path.toLowerCase().includes( query.toLowerCase() ))
+          .sort(( a, b ) => a.path.localeCompare( b.path ));
+      }
+
+      renderSuggestion( file: TFile, el: HTMLElement ){
+        el.setText( file.path );
+      }
+
+      selectSuggestion( file: TFile ){
+        this.setValue( file.path );
+        inputEl.trigger("input"); // Saves the setting
+        this.close();
+      }
+    }
+
+    new NotePathSuggest( app, inputEl );
   }
 }
 

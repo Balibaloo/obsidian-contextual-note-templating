@@ -1610,7 +1610,6 @@ Contextual Note Templating (CNT) functionality compared to:
 # Roadmap
 
 - Plannning to do:
-  - global intent note path setting suggest input
   - Add note name in the default prompt header
   - progress breadcrumbs in prompt header
   - prompt types
