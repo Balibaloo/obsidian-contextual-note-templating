@@ -43,7 +43,8 @@ export async function getPromptValues(app: App, prompts: Prompt[], selectionValu
   }
 
   // Insert prompt texts into string properties of prompts
-  for (let prompt of prompts) {
+  for (let recipePrompt of prompts) {
+    const prompt = { ...recipePrompt }; // Fix value bleed when making with multiple selections
     const val = selectionValues[prompt.name] ?? "";
 
     for (let key in prompt){
