@@ -220,6 +220,12 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
     return console.error("Error: Failed to get all prompt values");
   }
 
+  const newNoteFileName = gatheredValues[ ReservedPromptName.with_name ].trim();
+  if ( newNoteFileName.includes( "\n" )){
+    new Notice( `Error: The name of the ${recipe.name} note cannot have more than one line` );
+    return;
+  }
+
   const newNoteFolderRelativePath = gatheredValues[ReservedPromptName.in_folder];
   const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractRecipeSource);
   if (!newNoteFolder){
@@ -235,7 +241,6 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
   let newNote;
   try {
     const newNoteContents = getPromptsInsertedText(templateContents, gatheredValues);
-    const newNoteFileName = gatheredValues[ReservedPromptName.with_name];
     
     newNote = await plugin.app.vault.create(
       `${newNoteFolder}/${newNoteFileName}.md`,
