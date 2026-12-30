@@ -134,7 +134,6 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
   }
 
   // If variations configured
-  let templateContents = "";
   let variationName = "";
   if (recipe.variations.length !== 0) {
     
@@ -149,18 +148,12 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
     }
   }
 
-  if ( recipe.newNoteProperties.with_template ) {
-
-    // get template
-    const templatePath: string | void = resolvePathRelativeToAbstractFile(recipe.newNoteProperties.with_template, recipeTargetAbstract);
-    const templateNote = templatePath && plugin.app.vault.getAbstractFileByPath(templatePath+".md");
-    if (!(templateNote instanceof TFile)) {
-      new Notice(`Error: Invalid template file for the ${variationName} variation of the ${recipe.name} recipe`);
-      return;
-    }
-  
-    templateContents = await plugin.app.vault.cachedRead(templateNote);
-  }
+  // An invalid template path without prompt values can be caught early
+  if (
+    ! recipe.newNoteProperties.with_template?.includes( "{{" )
+    && await getTemplateContents( plugin, recipe, variationName, recipeTargetAbstract, {} ) === null
+  )
+    return;
 
   const promptsToShow = recipe.newNoteProperties.prompts
     .map( withPromptDefaults ) // defaults added here to avoid overriding during merging
@@ -170,12 +163,27 @@ export async function makeRecipe(plugin:PTPlugin, recipe: Recipe) {
   const creatingMultipleNotes = selections.length > 1;
 
   for (let selection of selections){
-    await runRecipeWithSelection( plugin, recipe, promptsToShow, templateContents, selection, creatingMultipleNotes )
+    await runRecipeWithSelection( plugin, recipe, variationName, recipeTargetAbstract, promptsToShow, selection, creatingMultipleNotes )
   }
 
 }
 
-async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsToShow:Prompt[], templateContents:string, selection:EditorSelection|null, creatingMultipleNotes:boolean){
+async function getTemplateContents( plugin:PTPlugin, recipe:Recipe, variationName:string, recipeTarget:TAbstractFile, values:{ [key:string]: string } ): Promise<string | null> {
+  const path = getPromptsInsertedText( recipe.newNoteProperties.with_template ?? "", values ).trim();
+  if ( ! path )
+    return "";
+
+  const templatePath: string | void = resolvePathRelativeToAbstractFile( path, recipeTarget );
+  const templateNote = templatePath && plugin.app.vault.getAbstractFileByPath( templatePath + ".md" );
+  if ( ! ( templateNote instanceof TFile )) {
+    new Notice( `Error: Invalid template file ${path} for the ${variationName} variation of the ${recipe.name} recipe` );
+    return null;
+  }
+
+  return await plugin.app.vault.cachedRead( templateNote );
+}
+
+async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, variationName:string, recipeTarget:TAbstractFile, promptsToShow:Prompt[], selection:EditorSelection|null, creatingMultipleNotes:boolean){
   const abstractRecipeSource = plugin.app.vault.getAbstractFileByPath( recipe.sourceNotePath );
   if ( ! abstractRecipeSource ){
     new Notice("Error: Recipe source doesn't exist anymore. Please reload this recipe.");
@@ -225,6 +233,10 @@ async function runRecipeWithSelection(plugin:PTPlugin, recipe: Recipe, promptsTo
     new Notice( `Error: The name of the ${recipe.name} note cannot have more than one line` );
     return;
   }
+
+  const templateContents = await getTemplateContents( plugin, recipe, variationName, recipeTarget, gatheredValues );
+  if ( templateContents === null )
+    return;
 
   const newNoteFolderRelativePath = gatheredValues[ReservedPromptName.in_folder];
   const newNoteFolder = resolvePathRelativeToAbstractFile( newNoteFolderRelativePath, abstractRecipeSource);
