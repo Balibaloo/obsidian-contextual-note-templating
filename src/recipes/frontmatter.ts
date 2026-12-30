@@ -14,7 +14,7 @@ import {
 
 import { schema, FMSchemaPart, normaliseFrontmatter, readValues, fmIsTrue, toSnakeCase } from "./schema";
 import { NoteFm, RecipeFm, VariationFm, PromptFm, MakeForFm, NewNoteFm } from "./schema";
-import { DEFAULT_PROMPT_VARIABLES_NOTE, parseNotePromptFrontmatter } from "src/prompts/providers/note";
+import { parseNotePromptFrontmatter } from "src/prompts/providers/note";
 
 export async function getRecipesFromTFile( app: App, file:TFile): Promise<Recipe[]> {
   return getRecipesFromFM( app, await getFrontmatter( app, file ), file);
@@ -96,7 +96,6 @@ function getNewNoteProperties(app: App, normalFm: NewNoteFm & { make_for?: unkno
     selection_replace_template: normalFm.replaces_selection_with,
     make_for: typeof normalFm?.make_for === 'string' 
       ? { 
-        ...DEFAULT_PROMPT_VARIABLES_NOTE,
         filter_set_name: normalFm.make_for,
         vault_root: false,
       } 
@@ -244,8 +243,8 @@ export function namedObjectDeepMerge<T>(obj1: T, obj2: unknown): T {
       merged[key] = namedObjectDeepMerge(merged[key], added[key]);
     }
   } else {
-    // Else primitive value
-    const isUnset = clone2 === null || clone2 === "" || clone2 === undefined;
+    // Else primitive value, empty text is a value
+    const isUnset = clone2 === null || clone2 === undefined;
     return ( isUnset ? clone1 : clone2 ) as T;
   }
 
