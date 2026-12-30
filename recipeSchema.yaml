@@ -9,6 +9,7 @@
 ## Values
 ## The type of a value is text, number, true|false or a list of words to choose from, like path|name
 ## ! means the property is required
+## (x) in a word to choose from is a part that can be left out: bullet(_list) is bullet_list or bullet
 ## (someValue) is the default value, which is used if no value is specified
 ## The plugin reads the types and the defaults from this file, so a default that is only described is written as a comment
 
@@ -42,7 +43,7 @@ note_recipes|intents(_to):
           # See below
     (with_)prompt(s)|(with_)variables:
       - called|named|name: "!text"
-        (of_)type: "text|number|natural_date|note|folder (text)"
+        (of_)type: "text|number|(natural_)date|note|folder (text)"
         (is_)required: "true|false (true)"
         (that_)prompt(s): "text ({{current_prompt_name}} for {{recipe_name}})"
         described_as|description: "text (Please enter the {{current_prompt_name}})"

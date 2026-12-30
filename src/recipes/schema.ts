@@ -18,6 +18,7 @@ export type ValueType =
 type ValueSchema = {
   type: ValueType,
   options: string[],
+  optionSpellings: Map<string, string>,
   required: boolean,
   default: string | number | boolean | undefined,
 }
@@ -82,10 +83,10 @@ function expandOptionalParts( spelling: string ): string[] {
 // Reads how the schema describes a value: "!text", "true|false (false)", "path|name (path)"
 function parseValueSchema( schemaValue: unknown, what: string ): ValueSchema {
   if ( schemaValue instanceof Array )
-    return { type: "list", options: [], required: false, default: undefined };
+    return { type: "list", options: [], optionSpellings: new Map(), required: false, default: undefined };
 
   if ( isObject( schemaValue ))
-    return { type: "properties", options: [], required: false, default: undefined };
+    return { type: "properties", options: [], optionSpellings: new Map(), required: false, default: undefined };
 
   const cannotBeRead = ( reason: string ) =>
     new Error(`recipeSchema.yaml: the value of ${what} cannot be read: "${schemaValue}"\n${reason}`);
@@ -106,19 +107,28 @@ function parseValueSchema( schemaValue: unknown, what: string ): ValueSchema {
 
   let type: ValueType;
   let options: string[] = [];
+  const optionSpellings = new Map<string, string>();
   if ( description === "text" ) type = "text";
   else if ( description === "number" ) type = "number";
   else if ( description === "true|false" ) type = "boolean";
   else if ( description === "'text'|['text']" ) type = "text_or_list";
-  else if ( /^[a-z0-9_]+(\|[a-z0-9_]+)+$/.test( description )) {
+  else if ( /^[a-z0-9_()]+(\|[a-z0-9_()]+)+$/.test( description )) {
     type = "choice";
-    options = description.split("|");
+
+    // "bullet(_list)" -> the option is bullet_list, and it can also be written as bullet
+    for ( const spellings of description.split( "|" ).map( expandOptionalParts )) {
+      if ( spellings.some( s => s === "" || optionSpellings.has( s )))
+        throw cannotBeRead( "Every word to choose from has to be different, and cannot be empty" );
+
+      options.push( spellings[0] );
+      spellings.forEach( s => optionSpellings.set( s, spellings[0] ));
+    }
   }
   else throw cannotBeRead(`The type has to be text, number, true|false, 'text'|['text'] or a list of words like path|name.
 A default goes after the type, in brackets: "text (./)"`);
 
   if ( defaultText === undefined )
-    return { type, options, required, default: undefined };
+    return { type, options, optionSpellings, required, default: undefined };
 
   if ( type === "boolean" && ! ["true", "false"].includes( defaultText ))
     throw cannotBeRead("The default has to be true or false");
@@ -131,7 +141,7 @@ A default goes after the type, in brackets: "text (./)"`);
     : type === "number" ? Number( defaultText )
     : defaultText;
 
-  return { type, options, required, default: defaultValue };
+  return { type, options, optionSpellings, required, default: defaultValue };
 }
 
 function parseSchemaPart( schemaFM: Frontmatter, displayName: string, addedProperties: PropertySchema[] = [] ): FMSchemaPart {
@@ -343,10 +353,6 @@ function normaliseList( list: unknown, normaliseItem: ( item: unknown ) => unkno
   return list instanceof Array ? list.map( normaliseItem ) : list;
 }
 
-const PROMPT_TYPE_SPELLINGS: { [spelling: string]: string } = {
-  date: "natural_date",
-};
-
 function normalisePrompt( prompt: unknown ): unknown {
   if ( ! isObject( prompt ))
     return prompt;
@@ -355,7 +361,7 @@ function normalisePrompt( prompt: unknown ): unknown {
 
   if ( typeof normalised.of_type === "string" ) {
     const type = toSnakeCase( normalised.of_type );
-    normalised.of_type = PROMPT_TYPE_SPELLINGS[type] ?? type;
+    normalised.of_type = schema.prompt.byCanonicalName.of_type.optionSpellings.get( type ) ?? type;
   }
 
   return normalised;
@@ -430,8 +436,8 @@ function readValue( property: PropertySchema, value: unknown, schemaPart: FMSche
       if ( isUnset( value ))
         return undefined;
 
-      const choice = toSnakeCase( String( value ));
-      if ( ! property.options.includes( choice )) {
+      const choice = property.optionSpellings.get( toSnakeCase( String( value )));
+      if ( choice === undefined ) {
         wrongType(`one of ${property.options.join(", ")}`);
         return undefined;
       }
