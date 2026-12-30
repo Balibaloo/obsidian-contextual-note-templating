@@ -223,6 +223,10 @@ export function namedObjectDeepMerge<T>(obj1: T, obj2: unknown): T {
   const clone2: unknown = structuredClone(obj2);
 
   if (clone2 instanceof Array && clone1 instanceof Array) {
+    // Lists of non-named primitives (1,"yes",true) override because they cant merge by name
+    if ( clone2.length > 0 && clone2.every( item => ! ( item instanceof Object )))
+      return clone2 as unknown as T;
+
     // merge same name items, push new items 
     clone2.forEach((item: unknown) => {
       const itemName = getNamedItemName(item);
