@@ -55,7 +55,7 @@ export async function getPromptValues(app: App, prompts: Prompt[], selectionValu
     }
     
     //@ts-ignore prompt is a correct type but TS expects it to be the union of all correct types
-    gatheredValues[prompt.name] = await promptProviderVariableGetters[prompt.type](app, prompt, val, sourceNotePath);
+    gatheredValues[prompt.name] = ( await promptProviderVariableGetters[prompt.type](app, prompt, val, sourceNotePath) ).trim();
     
     // Insert gathered values into themselves
     for ( let key in gatheredValues ){
