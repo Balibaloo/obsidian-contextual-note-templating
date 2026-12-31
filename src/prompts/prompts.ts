@@ -42,15 +42,20 @@ export async function getPromptValues(app: App, prompts: Prompt[], selectionValu
     gatheredValues[key] = getPromptsInsertedText( gatheredValues[key], gatheredValues);
   }
 
-  // Insert prompt texts into string properties of prompts
+  // Insert prompt texts into string properties of prompts, and into lists of text like the options
   for (let recipePrompt of prompts) {
     const prompt = { ...recipePrompt }; // Fix value bleed when making with multiple selections
     const val = selectionValues[prompt.name] ?? "";
 
     for (let key in prompt){
-      if ( typeof key === "string" && typeof prompt[key as keyof Prompt ] === "string"){
+      const value: unknown = prompt[ key as keyof Prompt ];
+      if ( typeof key === "string" && typeof value === "string" ){
         // @ts-ignore complains that key isn't a keyof Prompt
         prompt[key] = getPromptsInsertedText( prompt[key], gatheredValues);
+      }
+      if ( value instanceof Array ){
+        // @ts-ignore complains that key isn't a keyof Prompt
+        prompt[ key ] = value.map(( item: unknown ) => typeof item === "string" ? getPromptsInsertedText( item, gatheredValues ) : item );
       }
     }
     

@@ -244,3 +244,133 @@ export class MultilineInputPrompt extends GenericInputPrompt {
 		return evt.key === "Enter" && ( evt.ctrlKey || evt.metaKey );
 	}
 }
+
+
+export type Choices = {
+	options: string[],
+	keys?: string[], // What is typed to go to each option, the options when left out
+	inline?: boolean, // The options are side by side
+	submitsOnKey?: boolean, // Typing the key of an option also submits it
+};
+
+// A list of options, the input is what is chosen from it
+abstract class OptionsPrompt extends GenericInputPrompt {
+	protected choices: Choices;
+	protected active = 0;
+	private optionEls: HTMLElement[] = [];
+	private listField: InputField;
+
+	public static Choose(
+		app: App,
+		prompt: Prompt,
+		choices: Choices,
+		validator?: ( text:string ) => boolean,
+		validationErrorMessage?: string,
+	): Promise<string> {
+		const optionsPrompt = this.create( app, prompt, validator, validationErrorMessage ) as OptionsPrompt;
+		optionsPrompt.choices = choices;
+
+		return optionsPrompt.show();
+	}
+
+	protected abstract isChosen( index: number ): boolean;
+	protected abstract clickOption( index: number ): void;
+
+	protected setInitial( indexes: number[] ) {
+		this.active = indexes[0] ?? 0;
+	}
+
+	// Keys that only this kind of list has, returns true when the key was used
+	protected useKey( evt: KeyboardEvent ): boolean {
+		return false;
+	}
+
+	protected createOption( optionEl: HTMLElement, option: string ) {
+		optionEl.createSpan({ text: option });
+	}
+
+	protected createInputField(
+		container: HTMLElement,
+		value: string,
+	): InputField {
+		const options = this.choices.options;
+
+		const listEl = container.createDiv({ cls: "cnt-options", attr: { tabindex: "0" } });
+		listEl.toggleClass( "cnt-options-inline", this.choices.inline ?? false );
+		this.listField = { inputEl: listEl };
+
+		this.optionEls = options.map(( option, index ) => {
+			const optionEl = listEl.createDiv({ cls: "cnt-option" });
+			this.createOption( optionEl, option );
+			optionEl.onClickEvent(() => this.clickOption( index ));
+			return optionEl;
+		});
+
+		const initial = value.split( /[,\n]/ ).map( v => v.trim().toLowerCase());
+		this.setInitial( options.map(( o, index ) => index )
+			.filter( index => initial.includes( options[ index ].toLowerCase())));
+
+		listEl.addEventListener( "keydown", this.keyCallback );
+		listEl.addEventListener( "keydown", this.submitEnterCallback );
+		this.updateOptions();
+
+		return this.listField;
+	}
+
+	protected updateOptions() {
+		this.optionEls.forEach(( optionEl, index ) => {
+			optionEl.toggleClass( "is-active", index === this.active );
+			optionEl.toggleClass( "is-chosen", this.isChosen( index ));
+		});
+		this.optionEls[ this.active ]?.scrollIntoView({ block: "nearest" });
+
+		// Several options are kept one per line
+		this.input = this.choices.options.filter(( o, index ) => this.isChosen( index )).join( "\n" );
+		this.updateInputValidation( this.listField, this.input );
+	}
+
+	private keyCallback = ( evt: KeyboardEvent ) => {
+		if ( this.useKey( evt )){
+			evt.preventDefault();
+			return this.updateOptions();
+		}
+
+		if ( evt.ctrlKey || evt.metaKey || evt.altKey )
+			return;
+
+		// Typing a letter goes to the next option that starts with it
+		const count = this.choices.options.length;
+		const keys = this.choices.keys ?? this.choices.options;
+		const key = evt.key.toLowerCase();
+		const typed = key.length !== 1 || key === " " ? undefined
+			: keys.map(( k, index ) => ( this.active + 1 + index ) % count )
+				.find( index => keys[ index ].toLowerCase().startsWith( key ));
+
+		if ( evt.key === "ArrowDown" || evt.key === "ArrowRight" )
+			this.active = ( this.active + 1 ) % count;
+		else if ( evt.key === "ArrowUp" || evt.key === "ArrowLeft" )
+			this.active = ( this.active - 1 + count ) % count;
+		else if ( typed !== undefined )
+			this.active = typed;
+		else
+			return;
+
+		evt.preventDefault();
+		this.updateOptions();
+		if ( typed !== undefined && this.choices.submitsOnKey )
+			this.submit();
+	};
+}
+
+// The option that the cursor is on is the chosen one
+export class ChooseOnePrompt extends OptionsPrompt {
+	protected isChosen( index: number ): boolean {
+		return index === this.active;
+	}
+
+	protected clickOption( index: number ) {
+		this.active = index;
+		this.updateOptions();
+		this.submit();
+	}
+}

@@ -216,7 +216,7 @@ export const schema = {
 // These defaults are added by the code when a recipe is used (see withPromptDefaults and runRecipeWithSelection),
 // so the build fails if the schema stops giving one of them.
 const RECIPE_DEFAULTS_THAT_THE_CODE_USES = [ "with_name", "in_folder", "replaces_selection_with" ] as const;
-const PROMPT_DEFAULTS_THAT_THE_CODE_USES = [ "of_type", "is_required", "uses_selection", "that_prompts", "described_as", "note_output_format", "folder_output_format" ] as const;
+const PROMPT_DEFAULTS_THAT_THE_CODE_USES = [ "of_type", "is_required", "uses_selection", "that_prompts", "described_as", "note_output_format", "folder_output_format", "options_delimiter" ] as const;
 
 type RecipeDefaults = Required<Pick<RecipeFm, typeof RECIPE_DEFAULTS_THAT_THE_CODE_USES[number]>>;
 type PromptDefaults = Required<Pick<PromptFm, typeof PROMPT_DEFAULTS_THAT_THE_CODE_USES[number]>>;
@@ -303,6 +303,8 @@ export type PromptFm = HidableFm & NoteRulesFm & {
   at_depth?: number,
   includes_roots?: boolean,
   folder_output_format?: string,
+  with_options?: string[],
+  options_delimiter?: string,
 };
 
 // #endregion

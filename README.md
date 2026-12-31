@@ -1233,6 +1233,7 @@ This section is a complete list of all the properties that can be used in the di
     - [Natural date prompt](#natural-date-prompt)
     - [Note prompt](#note-prompt)
     - [Folder prompt](#folder-prompt)
+    - [Dropdown prompt](#dropdown-prompt)
 - [How recipes are combined](#how-recipes-are-combined)
 
 Each property is listed here under one name, but the plugin accepts more:
@@ -1306,6 +1307,7 @@ Variations have properties that can override recipe properties when the variatio
   - [Natural date prompt](#natural-date-prompt)
   - [Note prompt](#note-prompt)
   - [Folder prompt](#folder-prompt)
+  - [Dropdown prompt](#dropdown-prompt)
 
 | Property name    | Required | Default | Description |
 |------------------|----------|---------|------------|
@@ -1333,6 +1335,16 @@ with_name: "{{recipe_name}} - {{my_description}}"
 ```
 
 Here `my_description` is a prompt, and `recipe_name` is one of the [additional values you can use](#additional-values-you-can-use).
+
+A prompt can also choose the template:
+```yaml
+with_template: "/Templates/{{kind}} template"
+with_prompts:
+  - called: kind
+    of_type: dropdown
+    with_options: "task, ticket"
+```
+If the value leaves `with_template` empty, the note is made without a template.
 
 #### Using the prompt value in a subsequent prompt
 After answering a prompt, it will be available to use in subsequent prompts.
@@ -1595,6 +1607,55 @@ with_prompts:
     filter_set_name: default
 ---
 ```
+
+#### Dropdown prompt
+A list of options to choose one from.
+
+Use the Up and Down keys to move through the options and press Enter to choose.<br>
+You can also type the first letter of an option to go to it, or click an option to choose it.
+
+The first option is highlighted when the prompt opens. Use `is_initially` to start on another option.
+
+This prompt type is called `dropdown`.
+
+| Property name | Required | Default | Description |
+| ---- | ---- | ---- | ---- |
+| `with_options` | Yes | | The options, as text or as a list |
+| `options_delimiter` | | "," | The text that separates the options. It splits the options text and every item of the list |
+
+Example:
+```yaml
+---
+with_prompts:
+  - called: priority
+    of_type: dropdown
+    with_options: "low, medium, high"
+    is_initially: medium
+---
+```
+
+The options can also be written as a list. These two prompts have the same three options:
+```yaml
+---
+with_prompts:
+  - called: priority
+    of_type: dropdown
+    with_options:
+      - low
+      - medium
+      - high
+  - called: priority
+    of_type: dropdown
+    with_options:
+      - low | medium
+      - high
+    options_delimiter: "|"
+---
+```
+
+Spaces around an option are removed.
+
+[Selected text](#use-selected-text-to-populate-prompts) has to be one of the options. Capital letters do not matter.
 
 ## How recipes are combined
 Whenever two recipes have the same name, they are combined into one recipe.<br>

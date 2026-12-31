@@ -25,6 +25,11 @@ import {
   getNotePromptValue, 
   parseNotePromptFrontmatter 
 } from "./note";
+import {
+  PromptVariables_Dropdown,
+  getDropdownPromptValue,
+  parseDropdownPromptFrontmatter
+} from "./dropdown";
 
 export enum PromptType {
   text = "text",
@@ -33,6 +38,7 @@ export enum PromptType {
   natural_date = "natural_date",
   note = "note",
   folder = "folder",
+  dropdown = "dropdown",
 }
 
 // A type that is in only one of the two lists is quietly read as a text prompt
@@ -49,7 +55,8 @@ export type PromptVariables =
   | PromptVariables_Text
   | PromptVariables_Number
   | PromptVariables_NaturalDate
-  | PromptVariables_Folder;
+  | PromptVariables_Folder
+  | PromptVariables_Dropdown;
 
 
 export type PromptVariablesLut = {
@@ -60,6 +67,7 @@ export type PromptVariablesLut = {
     [PromptType.natural_date]: PromptVariables_NaturalDate,
     [PromptType.note]: PromptVariables_Note,
     [PromptType.folder]: PromptVariables_Folder,
+    [PromptType.dropdown]: PromptVariables_Dropdown,
   }[T]
 };
 
@@ -73,6 +81,7 @@ export const promptProviderVariableParsers: {
   [PromptType.natural_date]: parseNaturalDatePromptFrontmatter,
   [PromptType.note]: parseNotePromptFrontmatter,
   [PromptType.folder]: parseFolderPromptFrontmatter,
+  [PromptType.dropdown]: parseDropdownPromptFrontmatter,
 };
 
 export const promptProviderVariableGetters: {
@@ -84,5 +93,6 @@ export const promptProviderVariableGetters: {
   [PromptType.natural_date]: getNaturalDatePromptValue,
   [PromptType.note]: getNotePromptValue,
   [PromptType.folder]: getFolderPromptValue,
+  [PromptType.dropdown]: getDropdownPromptValue,
 };
 

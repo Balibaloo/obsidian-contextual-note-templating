@@ -17,7 +17,8 @@ textarea.requiredInput,
 textarea.requiredInput:hover,
 textarea.requiredInput:focus,
 textarea.requiredInput:focus-visible,
-textarea.requiredInput:active {
+textarea.requiredInput:active,
+.cnt-options.requiredInput {
   border-color: var(--required);
   border-width: revert;
 }
@@ -32,6 +33,54 @@ textarea.requiredInput:active {
 
 textarea.text-input {
   resize: vertical;
+}
+
+/* The list of options of the dropdown, yes no and multi select prompts */
+.cnt-options {
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--background-modifier-border, #ccc);
+  border-radius: var(--radius-s, 4px);
+}
+
+.cnt-options:focus {
+  outline: none;
+  border-color: var(--interactive-accent, #7b6cd9);
+}
+
+.cnt-options-inline {
+  display: flex;
+  gap: 4px;
+}
+
+.cnt-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-s, 4px);
+  cursor: pointer;
+}
+
+.cnt-options-inline .cnt-option {
+  flex: 1;
+  justify-content: center;
+}
+
+.cnt-option input[type=checkbox] {
+  margin: 0;
+  pointer-events: none;
+}
+
+.cnt-option:hover,
+.cnt-options-multiple .cnt-option.is-active {
+  background-color: var(--background-modifier-hover, rgba(128, 128, 128, 0.15));
+}
+
+.cnt-options:not(.cnt-options-multiple) .cnt-option.is-chosen {
+  background-color: var(--interactive-accent, #7b6cd9);
+  color: var(--text-on-accent, #fff);
 }
 
 .button-bar {

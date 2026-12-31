@@ -43,7 +43,7 @@ note_recipes|intents(_to):
           # See below
     (with_)prompt(s)|(with_)variables:
       - called|named|name: "!text"
-        (of_)type: "text|(text_)multiline|number|(natural_)date|note|folder (text)"
+        (of_)type: "text|(text_)multiline|number|(natural_)date|note|folder|dropdown (text)"
         (is_)required: "true|false (true)"
         (that_)prompt(s): "text ({{current_prompt_name}} for {{recipe_name}})"
         described_as|description: "text (Please enter the {{current_prompt_name}})"
@@ -85,3 +85,7 @@ note_recipes|intents(_to):
         (at_)depth: "number" # default: the depth of the filter set, or 1
         include(s)_roots: "true|false" # default: as set in the filter set, or false
         folder_output_format: "path|name (path)"
+
+        # Dropdown and Multi select
+        (with_)options|option_list: "'text'|['text']"
+        option(s)_delimiter: "text (,)"
