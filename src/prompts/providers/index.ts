@@ -30,6 +30,11 @@ import {
   getDropdownPromptValue,
   parseDropdownPromptFrontmatter
 } from "./dropdown";
+import {
+  PromptVariables_YesNo,
+  getYesNoPromptValue,
+  parseYesNoPromptFrontmatter
+} from "./yes_no";
 
 export enum PromptType {
   text = "text",
@@ -39,6 +44,7 @@ export enum PromptType {
   note = "note",
   folder = "folder",
   dropdown = "dropdown",
+  yes_no = "yes_no",
 }
 
 // A type that is in only one of the two lists is quietly read as a text prompt
@@ -56,7 +62,8 @@ export type PromptVariables =
   | PromptVariables_Number
   | PromptVariables_NaturalDate
   | PromptVariables_Folder
-  | PromptVariables_Dropdown;
+  | PromptVariables_Dropdown
+  | PromptVariables_YesNo;
 
 
 export type PromptVariablesLut = {
@@ -68,6 +75,7 @@ export type PromptVariablesLut = {
     [PromptType.note]: PromptVariables_Note,
     [PromptType.folder]: PromptVariables_Folder,
     [PromptType.dropdown]: PromptVariables_Dropdown,
+    [PromptType.yes_no]: PromptVariables_YesNo,
   }[T]
 };
 
@@ -82,6 +90,7 @@ export const promptProviderVariableParsers: {
   [PromptType.note]: parseNotePromptFrontmatter,
   [PromptType.folder]: parseFolderPromptFrontmatter,
   [PromptType.dropdown]: parseDropdownPromptFrontmatter,
+  [PromptType.yes_no]: parseYesNoPromptFrontmatter,
 };
 
 export const promptProviderVariableGetters: {
@@ -94,5 +103,6 @@ export const promptProviderVariableGetters: {
   [PromptType.note]: getNotePromptValue,
   [PromptType.folder]: getFolderPromptValue,
   [PromptType.dropdown]: getDropdownPromptValue,
+  [PromptType.yes_no]: getYesNoPromptValue,
 };
 

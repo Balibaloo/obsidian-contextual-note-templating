@@ -1234,6 +1234,7 @@ This section is a complete list of all the properties that can be used in the di
     - [Note prompt](#note-prompt)
     - [Folder prompt](#folder-prompt)
     - [Dropdown prompt](#dropdown-prompt)
+    - [Yes no prompt](#yes-no-prompt)
 - [How recipes are combined](#how-recipes-are-combined)
 
 Each property is listed here under one name, but the plugin accepts more:
@@ -1308,6 +1309,7 @@ Variations have properties that can override recipe properties when the variatio
   - [Note prompt](#note-prompt)
   - [Folder prompt](#folder-prompt)
   - [Dropdown prompt](#dropdown-prompt)
+  - [Yes no prompt](#yes-no-prompt)
 
 | Property name    | Required | Default | Description |
 |------------------|----------|---------|------------|
@@ -1655,7 +1657,56 @@ with_prompts:
 
 Spaces around an option are removed.
 
+The options can use the values of earlier prompts. A value is split by the delimiter too, so one value can add several options:
+```yaml
+---
+with_prompts:
+  - called: more
+    of_type: yes_no
+    yes_value: "four, five"
+    no_value: ""
+  - called: number
+    of_type: dropdown
+    with_options: [ one, two, three, "{{more}}" ]
+---
+```
+
 [Selected text](#use-selected-text-to-populate-prompts) has to be one of the options. Capital letters do not matter.
+
+#### Yes no prompt
+A question that is answered with yes or no.
+
+Press Y or N to answer straight away.<br>
+You can also use the Left and Right keys and press Enter, or click an answer.
+
+Yes is highlighted when the prompt opens. Use `is_initially: no` to start on No.
+
+This prompt type is called `yes_no`.
+
+| Property name | Required | Default | Description |
+| ---- | ---- | ---- | ---- |
+| `yes_value` | | "yes" | The value of the prompt when the answer is yes |
+| `no_value` | | "no" | The value of the prompt when the answer is no |
+| `yes_label` | | "Yes" | The text of the yes answer in the prompt |
+| `no_label` | | "No" | The text of the no answer in the prompt |
+
+Example:
+```yaml
+---
+with_prompts:
+  - called: urgent
+    of_type: yes_no
+    that_prompts: "Is this urgent?"
+    yes_value: "true"
+    no_value: "false"
+    yes_label: "Do it today"
+    no_label: "It can wait"
+---
+```
+
+Y and N still answer when you change the labels.
+
+[Selected text](#use-selected-text-to-populate-prompts) can be yes, y, true, no, n, false or one of the labels.
 
 ## How recipes are combined
 Whenever two recipes have the same name, they are combined into one recipe.<br>

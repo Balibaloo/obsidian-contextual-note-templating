@@ -52,6 +52,9 @@ textarea.text-input {
 .cnt-options-inline {
   display: flex;
   gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
 }
 
 .cnt-option {
@@ -64,8 +67,11 @@ textarea.text-input {
 }
 
 .cnt-options-inline .cnt-option {
-  flex: 1;
+  flex: 0 1 auto;
   justify-content: center;
+  min-width: 5em;
+  padding: 6px 16px;
+  text-align: center;
 }
 
 .cnt-option input[type=checkbox] {
