@@ -43,7 +43,7 @@ note_recipes|intents(_to):
           # See below
     (with_)prompt(s)|(with_)variables:
       - called|named|name: "!text"
-        (of_)type: "text|(text_)multiline|number|(natural_)date|note|folder|dropdown|yes(_)no (text)"
+        (of_)type: "text|(text_)multiline|number|(natural_)date|note|folder|dropdown|yes(_)no|multi(_)select (text)"
         (is_)required: "true|false (true)"
         (that_)prompt(s): "text ({{current_prompt_name}} for {{recipe_name}})"
         described_as|description: "text (Please enter the {{current_prompt_name}})"
@@ -89,6 +89,10 @@ note_recipes|intents(_to):
         # Dropdown and Multi select
         (with_)options|option_list: "'text'|['text']"
         option(s)_delimiter: "text (,)"
+
+        ## Multi select only
+        multi_select_output_as_links: "true|false (false)"
+        multi_select_output_layout: "comma(s)|bullet(_list) (commas)"
 
         # Yes no
         yes_value: "text (yes)"

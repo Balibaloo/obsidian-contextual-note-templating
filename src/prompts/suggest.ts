@@ -251,6 +251,7 @@ export type Choices = {
 	keys?: string[], // What is typed to go to each option, the options when left out
 	inline?: boolean, // The options are side by side
 	submitsOnKey?: boolean, // Typing the key of an option also submits it
+	delimiter?: string, // Splits the initial value into options, one option when left out
 };
 
 // A list of options, the input is what is chosen from it
@@ -306,7 +307,10 @@ abstract class OptionsPrompt extends GenericInputPrompt {
 			return optionEl;
 		});
 
-		const initial = value.split( /[,\n]/ ).map( v => v.trim().toLowerCase());
+		const delimiter = this.choices.delimiter;
+		const initial = value.split( "\n" )
+			.flatMap( v => delimiter ? v.split( delimiter ) : [ v ] )
+			.map( v => v.trim().toLowerCase());
 		this.setInitial( options.map(( o, index ) => index )
 			.filter( index => initial.includes( options[ index ].toLowerCase())));
 
@@ -372,5 +376,74 @@ export class ChooseOnePrompt extends OptionsPrompt {
 		this.active = index;
 		this.updateOptions();
 		this.submit();
+	}
+}
+
+// Every option has a tick, Enter ticks and Ctrl+Enter submits
+export class ChooseManyPrompt extends OptionsPrompt {
+	private chosen = new Set<number>();
+	private checkboxes: HTMLInputElement[] = [];
+
+	protected createInputField(
+		container: HTMLElement,
+		value: string,
+	): InputField {
+		const listField = super.createInputField( container, value );
+		listField.inputEl.addClass( "cnt-options-multiple" );
+
+		return listField;
+	}
+
+	protected createOption( optionEl: HTMLElement, option: string ) {
+		this.checkboxes.push( optionEl.createEl( "input", { type: "checkbox", attr: { tabindex: "-1" } } ));
+		super.createOption( optionEl, option );
+	}
+
+	protected setInitial( indexes: number[] ) {
+		super.setInitial( indexes );
+		this.chosen = new Set( indexes );
+	}
+
+	protected isChosen( index: number ): boolean {
+		return this.chosen.has( index );
+	}
+
+	protected updateOptions() {
+		this.checkboxes.forEach(( checkbox, index ) => checkbox.checked = this.isChosen( index ));
+		super.updateOptions();
+	}
+
+	private toggle( index: number ) {
+		if ( ! this.chosen.delete( index ))
+			this.chosen.add( index );
+	}
+
+	protected clickOption( index: number ) {
+		this.active = index;
+		this.toggle( index );
+		this.updateOptions();
+	}
+
+	protected isSubmitKey( evt: KeyboardEvent ): boolean {
+		return evt.key === "Enter" && ( evt.ctrlKey || evt.metaKey );
+	}
+
+	protected useKey( evt: KeyboardEvent ): boolean {
+		// Ctrl+A ticks every option, or unticks them when all of them are ticked
+		if (( evt.ctrlKey || evt.metaKey ) && evt.key.toLowerCase() === "a" ){
+			const all = this.choices.options.map(( o, index ) => index );
+			this.chosen = new Set( this.chosen.size === all.length ? [] : all );
+			return true;
+		}
+
+		if ( evt.ctrlKey || evt.metaKey || evt.altKey )
+			return false;
+
+		if ( evt.key === " " || evt.key === "Enter" ){
+			this.toggle( this.active );
+			return true;
+		}
+
+		return false;
 	}
 }

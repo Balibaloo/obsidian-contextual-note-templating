@@ -1235,6 +1235,7 @@ This section is a complete list of all the properties that can be used in the di
     - [Folder prompt](#folder-prompt)
     - [Dropdown prompt](#dropdown-prompt)
     - [Yes no prompt](#yes-no-prompt)
+    - [Multi select prompt](#multi-select-prompt)
 - [How recipes are combined](#how-recipes-are-combined)
 
 Each property is listed here under one name, but the plugin accepts more:
@@ -1310,6 +1311,7 @@ Variations have properties that can override recipe properties when the variatio
   - [Folder prompt](#folder-prompt)
   - [Dropdown prompt](#dropdown-prompt)
   - [Yes no prompt](#yes-no-prompt)
+  - [Multi select prompt](#multi-select-prompt)
 
 | Property name    | Required | Default | Description |
 |------------------|----------|---------|------------|
@@ -1707,6 +1709,61 @@ with_prompts:
 Y and N still answer when you change the labels.
 
 [Selected text](#use-selected-text-to-populate-prompts) can be yes, y, true, no, n, false or one of the labels.
+
+#### Multi select prompt
+A list of options to choose one or more from.
+
+Use the Up and Down keys to move through the options and press Enter or Space to tick or untick an option.<br>
+You can also click an option to tick it.<br>
+Press Ctrl+A (Cmd+A on a Mac) to tick every option, or to untick them when all of them are ticked.<br>
+Press Ctrl+Enter (Cmd+Enter on a Mac) or click Ok when you are done.
+
+To have options ticked when the prompt opens, write them in `is_initially`, separated in the same way as the options.
+
+This prompt type is called `multi_select`.
+
+| Property name | Required | Default | Description |
+| ---- | ---- | ---- | ---- |
+| `with_options` | Yes | | The options, as text or as a list, see the [dropdown prompt](#dropdown-prompt) |
+| `options_delimiter` | | "," | The text that separates the options. It splits the options text and every item of the list |
+| `multi_select_output_layout` | | "commas" | How the chosen options are laid out, see below |
+| `multi_select_output_as_links` | | false | When `true` every chosen option is written as a link: `[[home]]`.<br>An option that is already a link is left as it is. |
+
+| Output layout | Result |
+| ---- | ---- |
+| `commas` | `home, work` |
+| `bullet_list` | A list with one option per line, each starting with `- ` |
+
+The options are written in the order they have in the recipe.
+
+Example:
+```yaml
+---
+with_prompts:
+  - called: areas
+    of_type: multi_select
+    with_options: [ home, work, health ]
+    is_initially: "home, work"
+    multi_select_output_layout: bullet_list
+    multi_select_output_as_links: true
+---
+```
+
+What you tick can be the options of a later dropdown or multi select prompt.<br>
+Keep the `commas` layout for this, so that the later prompt can split the value into options:
+```yaml
+---
+with_prompts:
+  - called: areas
+    of_type: multi_select
+    with_options: [ home, work, health ]
+  - called: main_area
+    of_type: dropdown
+    with_options: "{{areas}}"
+---
+```
+
+[Selected text](#use-selected-text-to-populate-prompts) has to be one of the options. Capital letters do not matter.
 
 ## How recipes are combined
 Whenever two recipes have the same name, they are combined into one recipe.<br>
