@@ -35,6 +35,8 @@ export async function getTextPromptValue(app: App, prompt: Prompt&PromptVariable
 }
 
 function validateText(app: App, prompt: Prompt & PromptVariables_Text , value: string, throwErrors: boolean): boolean {
+  value = value.trim();
+
   if (prompt.regex && !value.match(prompt.regex)) {
     if (prompt.required && throwErrors)
       throw new Error(`Error: value for ${prompt.name} doesn't match the regular expression "${prompt.regex}"`)
