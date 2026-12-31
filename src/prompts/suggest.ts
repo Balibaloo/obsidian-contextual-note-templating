@@ -3,6 +3,8 @@ import { App, ButtonComponent, Modal, Notice, TextComponent } from "obsidian";
 import { Prompt, ReservedPromptName } from ".";
 import { getPromptsInsertedText } from "src/recipes";
 
+type InputField = { inputEl: HTMLElement };
+
 
 export class GenericInputPrompt extends Modal {
 	public waitForClose: Promise<string>;
@@ -10,8 +12,8 @@ export class GenericInputPrompt extends Modal {
 	private resolvePromise: (input: string) => void;
 	private rejectPromise: (reason?: unknown) => void;
 	private didSubmit = false;
-	private inputComponent: TextComponent;
-	private input: string;
+	private inputComponent: InputField;
+	protected input: string;
 	private readonly placeholder: string;
 	private readonly required: boolean;
 	private validator: ((text:string) => boolean) | undefined;
@@ -23,11 +25,20 @@ export class GenericInputPrompt extends Modal {
     validator?: (text:string) => boolean,
     validationErrorMessage?: string,
 	): Promise<string> {
+		return this.create( app, prompt, validator, validationErrorMessage ).show();
+	}
+
+	protected static create(
+		app: App,
+		prompt: Prompt,
+    validator?: ( text:string ) => boolean,
+    validationErrorMessage?: string,
+	) {
 		const currentPromptValues = {
 			[ReservedPromptName.current_prompt_name]: prompt.name,
 		}
 
-		const newPromptModal = new GenericInputPrompt(
+		return new this(
 			app,
 			getPromptsInsertedText(prompt.prompt, currentPromptValues),
 			getPromptsInsertedText(prompt.description, currentPromptValues),
@@ -37,7 +48,13 @@ export class GenericInputPrompt extends Modal {
       validator,
       validationErrorMessage,
 		);
-		return newPromptModal.waitForClose;
+	}
+
+	protected show(): Promise<string> {
+		this.display();
+		this.open();
+
+		return this.waitForClose;
 	}
 
 	protected constructor(
@@ -61,10 +78,6 @@ export class GenericInputPrompt extends Modal {
 			this.resolvePromise = resolve;
 			this.rejectPromise = reject;
 		});
-
-		this.display();
-		this.open();
-
 	}
 
 	private display() {
@@ -92,7 +105,7 @@ export class GenericInputPrompt extends Modal {
 		container: HTMLElement,
 		value: string,
 		placeholder?: string,
-	) {
+	): InputField {
 		const textComponent = new TextComponent(container);
 		textComponent.inputEl.classList.add("text-input");
 		textComponent
@@ -109,7 +122,7 @@ export class GenericInputPrompt extends Modal {
 		return textComponent;
 	}
 
-  protected updateInputValidation(textComponent:TextComponent, value:string){
+  protected updateInputValidation( textComponent:InputField, value:string ){
     if (this.validator){
       if (this.validator(value)){
         textComponent.inputEl.removeClass("requiredInput");
@@ -150,14 +163,18 @@ export class GenericInputPrompt extends Modal {
 	private submitClickCallback = (evt: MouseEvent) => this.submit();
 	private cancelClickCallback = (evt: MouseEvent) => this.cancel();
 
-	private submitEnterCallback = (evt: KeyboardEvent) => {
-		if (!evt.isComposing && evt.key === "Enter") {
+	protected submitEnterCallback = ( evt: KeyboardEvent ) => {
+		if ( ! evt.isComposing && this.isSubmitKey( evt )) {
 			evt.preventDefault();
 			this.submit();
 		}
 	};
 
-	private submit() {
+	protected isSubmitKey( evt: KeyboardEvent ): boolean {
+		return evt.key === "Enter";
+	}
+
+	protected submit() {
     if (this.validator && !this.validator(this.input))
       return new Notice(this.errorMessage);
     
@@ -185,8 +202,10 @@ export class GenericInputPrompt extends Modal {
 	onOpen() {
 		void super.onOpen();
 
-		this.inputComponent.inputEl.focus();
-		this.inputComponent.inputEl.select();
+		const inputEl = this.inputComponent.inputEl;
+		inputEl.focus();
+		if ( "select" in inputEl )
+			( inputEl as HTMLInputElement ).select();
 	}
 
 	onClose() {
