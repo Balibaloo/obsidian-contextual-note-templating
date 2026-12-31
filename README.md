@@ -1809,32 +1809,34 @@ Contextual Note Templating (CNT) functionality compared to:
 
 - Plannning to do:
   - Add note name in the default prompt header
-  - progress breadcrumbs in prompt header
-  - prompt types
-    - multiline text variable type
-      - has to work well with selections
-    - dropdown variable
-      - option list
-      - requires extending prompt ui class
-    - yes no variable
-      - y/n keyboard, left right keys to select option?
-    - multi select
-      - formats
-        - as link? or if text is already a link
-        - bullet
-        - comma separated
   - regex validation capturing groups into namespaced sub variables
 
 
 - Mulling over
   - use frontmatter properties like prompt values
+    - {{fm:property}}
+    - what to do about non-strings?
   - using the first part of selected to filter the make_for list
   - [ ] improve multi create
     - [ ] all at once mode, one after another mode
     - [ ] multi create confirm dialogue
       - [ ] use table?
   - insert into note mode/method/whole new thing??
-  - calculated values? 
+  - calculated values? transformed, retreived, fetched
+      - get list of folders/notes
+      - counts?
+      - references to active/recipe source note?
+      - get note headings? works with insert into heading thing?
+      - get note links?
+      - text transforms?
+      - value mapping? like case statements
+      - list operations, join, sort, take(first/last/etc)
+        - edge case handling complexxx
+      - random string/number?
+      - clipboard?
+      - other apis, eg templater, dataview
+        - casting the api is harddd
       - eg to get time now, or maths operations
-      - workarround: use the templater plugin
+        - workarround: use the templater plugin
+      - yes/no prompt can toggle hidden/disabled? for others?
 
