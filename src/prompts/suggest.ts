@@ -1,5 +1,5 @@
 // https://github.com/chhoumann/quickadd/blob/master/src/gui/GenericInputPrompt/GenericInputPrompt.ts#L24
-import { App, ButtonComponent, Modal, Notice, TextComponent } from "obsidian";
+import { App, ButtonComponent, Modal, Notice, TextAreaComponent, TextComponent } from "obsidian";
 import { Prompt, ReservedPromptName } from ".";
 import { getPromptsInsertedText } from "src/recipes";
 
@@ -212,5 +212,35 @@ export class GenericInputPrompt extends Modal {
 		super.onClose();
 		this.resolveInput();
 		this.removeInputListener();
+	}
+}
+
+
+export class MultilineInputPrompt extends GenericInputPrompt {
+	protected createInputField(
+		container: HTMLElement,
+		value: string,
+		placeholder?: string,
+	): InputField {
+		const textArea = new TextAreaComponent( container );
+		textArea.inputEl.classList.add( "text-input" );
+		textArea.inputEl.rows = 6;
+		textArea
+		.setPlaceholder( placeholder ?? "" )
+		.setValue( value.toString())
+		.onChange(( value ) => {
+			this.input = value
+			this.updateInputValidation( textArea, value );
+		})
+		.inputEl.addEventListener( "keydown", this.submitEnterCallback );
+
+		this.updateInputValidation( textArea, value );
+
+		return textArea;
+	}
+
+	// Enter adds a new line
+	protected isSubmitKey( evt: KeyboardEvent ): boolean {
+		return evt.key === "Enter" && ( evt.ctrlKey || evt.metaKey );
 	}
 }

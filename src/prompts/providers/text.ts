@@ -1,6 +1,6 @@
 import { App, Notice } from "obsidian";
-import { Prompt } from "..";
-import { GenericInputPrompt } from "../suggest";
+import { Prompt, PromptType } from "..";
+import { GenericInputPrompt, MultilineInputPrompt } from "../suggest";
 import { PromptFm } from "src/recipes/schema";
 
 export type PromptVariables_Text = {
@@ -16,8 +16,12 @@ export async function getTextPromptValue(app: App, prompt: Prompt&PromptVariable
     if ( existingValue )
       new Notice(`Invalid selection: ${existingValue}`);
 
+    const InputPrompt = prompt.type === PromptType.text_multiline
+      ? MultilineInputPrompt
+      : GenericInputPrompt;
+
     try {
-      existingValue = await GenericInputPrompt.Prompt(app, prompt,
+      existingValue = await InputPrompt.Prompt(app, prompt,
         text => validateText(app, prompt, text, false),
         "Error: Please enter text" + (prompt.regex ? ` that matches the following regex "${prompt.regex}"` : "")
       );

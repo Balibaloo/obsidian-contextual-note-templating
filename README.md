@@ -1228,6 +1228,7 @@ This section is a complete list of all the properties that can be used in the di
   - [Optional prompts](#optional-prompts)
   - [Prompt types](#prompt-types)
     - [Text prompt](#text-prompt)
+    - [Multiline text prompt](#multiline-text-prompt)
     - [Number prompt](#number-prompt)
     - [Natural date prompt](#natural-date-prompt)
     - [Note prompt](#note-prompt)
@@ -1300,6 +1301,7 @@ Variations have properties that can override recipe properties when the variatio
 - [Optional prompts](#optional-prompts)
 - [Prompt types](#prompt-types)
   - [Text prompt](#text-prompt)
+  - [Multiline text prompt](#multiline-text-prompt)
   - [Number prompt](#number-prompt)
   - [Natural date prompt](#natural-date-prompt)
   - [Note prompt](#note-prompt)
@@ -1443,6 +1445,33 @@ with_prompts:
     matches_regex: ^auto
 ---
 ```
+
+#### Multiline text prompt
+A text prompt with room for more than one line.
+
+Press Enter to start a new line.<br>
+Press Ctrl+Enter (Cmd+Enter on a Mac) or click Ok to finish.
+
+This prompt type is called `text_multiline`
+
+| Property name | Required | Default | Description |
+| ---- | ---- | ---- | ---- |
+| `matches_regex`| | |A regular expression used to validate the text
+
+Example:
+```yaml
+---
+with_prompts:
+  - called: summary
+    of_type: text_multiline
+---
+```
+
+With [selected text](#use-selected-text-to-populate-prompts), this prompt gets one piece of the selection like any other prompt.<br>
+Line breaks in that piece are kept.
+
+The name of a note cannot have more than one line.<br>
+If you use this prompt in `with_name` and enter several lines, you see an error and the note is not made.
 
 #### Number prompt
 A simple number prompt.

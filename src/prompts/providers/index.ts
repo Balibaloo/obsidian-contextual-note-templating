@@ -28,6 +28,7 @@ import {
 
 export enum PromptType {
   text = "text",
+  text_multiline = "text_multiline",
   number = "number",
   natural_date = "natural_date",
   note = "note",
@@ -54,6 +55,7 @@ export type PromptVariables =
 export type PromptVariablesLut = {
   [T in PromptType]: {
     [PromptType.text]: PromptVariables_Text,
+    [PromptType.text_multiline]: PromptVariables_Text,
     [PromptType.number]: PromptVariables_Number,
     [PromptType.natural_date]: PromptVariables_NaturalDate,
     [PromptType.note]: PromptVariables_Note,
@@ -66,6 +68,7 @@ export const promptProviderVariableParsers: {
   [K in keyof PromptVariablesLut]: (app: App, fm: PromptFm) => PromptVariablesLut[K];
 } = {
   [PromptType.text]: parseTextPromptFrontmatter,
+  [PromptType.text_multiline]: parseTextPromptFrontmatter,
   [PromptType.number]: parseNumberPromptFrontmatter,
   [PromptType.natural_date]: parseNaturalDatePromptFrontmatter,
   [PromptType.note]: parseNotePromptFrontmatter,
@@ -76,6 +79,7 @@ export const promptProviderVariableGetters: {
   [K in keyof PromptVariablesLut]: (app: App, variable: Prompt & PromptVariablesLut[K], value: string, sourceNotePath: string) => Promise<string>;
 } = {
   [PromptType.text]: getTextPromptValue,
+  [PromptType.text_multiline]: getTextPromptValue,
   [PromptType.number]: getNumberPromptValue,
   [PromptType.natural_date]: getNaturalDatePromptValue,
   [PromptType.note]: getNotePromptValue,

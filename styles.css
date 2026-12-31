@@ -12,7 +12,12 @@ input[type].requiredInput,
 input[type].requiredInput:hover,
 input[type].requiredInput:focus,
 input[type].requiredInput:focus-visible,
-input[type].requiredInput:active {
+input[type].requiredInput:active,
+textarea.requiredInput,
+textarea.requiredInput:hover,
+textarea.requiredInput:focus,
+textarea.requiredInput:focus-visible,
+textarea.requiredInput:active {
   border-color: var(--required);
   border-width: revert;
 }
@@ -23,6 +28,10 @@ input[type].requiredInput:active {
 
 .text-input {
   width: 100%;
+}
+
+textarea.text-input {
+  resize: vertical;
 }
 
 .button-bar {
